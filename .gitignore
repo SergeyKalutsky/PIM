@@ -1,0 +1,22 @@
+# Python и локальные зависимости
+__pycache__/
+*.pyc
+*.pyo
+/.deps/
+/.venv/
+/venv/
+/.pytest_cache/
+/.coverage
+
+# Локальные настройки
+.env
+.env.*
+!.env.example
+
+# Выгрузки 1С, снимки SQLite и их служебные файлы
+/65000/
+*.sqlite3
+*.sqlite3-*
+/access.sqlite3*
+/test-access-*.sqlite3*
+/data/*.sqlite3*
