@@ -1,0 +1,104 @@
+<style>
+.buy{font-variant-numeric:tabular-nums;--edge:#dce7ed;--risk:#b5402d;--ok:#238570}
+.buy .subtitle{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;margin-bottom:12px}
+.buy .subtitle h1{margin:0;font-size:clamp(23px,3vw,30px)}
+.buy .bar{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;justify-content:space-between;margin:16px 0}
+.buy nav{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border:1px solid var(--edge);background:#fff;border-radius:10px}
+.buy nav a{padding:8px 12px;font-size:14px;border-radius:6px}
+.buy nav a[aria-current]{background:var(--gs-blue);color:white}
+.buy .book{padding:0;overflow:hidden}
+.buy .cols{display:grid;grid-template-columns:1.55fr .78fr 1fr 1fr 1.48fr .74fr;gap:12px;align-items:center}
+.buy .header{background:#edf4f8;color:#496371;font-size:13px;font-weight:600;padding:11px 16px}
+.buy details{padding:0 16px;margin:0;border:0;border-top:1px solid var(--edge);border-radius:0}
+.buy summary{padding:15px 0;cursor:pointer;font-size:14px;font-weight:400;list-style:none}
+.buy summary::-webkit-details-marker{display:none}
+.buy summary:hover .part-name b,.buy details[open] summary .part-name b{color:var(--gs-blue)}
+.buy details[open] summary{margin-bottom:0}
+.buy summary b,.buy summary small{display:block}
+.buy summary small{font-size:13px;line-height:1.4;margin-top:3px}
+.buy summary b{font-size:15px}
+.buy summary b:first-child .caret{display:inline-block;font-size:13px;color:var(--gs-blue);margin-right:6px}
+.buy details[open] .caret{transform:rotate(90deg)}
+.buy .risk{color:var(--risk)}
+.buy .safe{color:#176857}
+.buy .facts{display:flex;flex-wrap:wrap;gap:6px 24px;padding:12px 0;border-top:1px dashed var(--edge);font-size:14px}
+.buy .facts strong{color:var(--gs-dark)}
+.buy .receipt{padding:0 0 14px;font-size:14px}
+.buy .receipt p{margin:0 0 4px}
+.buy .period{display:flex;gap:1px;height:20px;margin-top:4px}
+.buy .period i{flex:1;background:var(--ok);border-radius:1px}
+.buy .period .gap{background:#cf5742}
+.buy .period .quiet{background:#d6e0e7}
+.buy .period .due{border-bottom:7px solid #0060b4}
+.buy .legend{display:flex;gap:8px 16px;flex-wrap:wrap;font-size:13px;color:#496371}
+.buy .legend span:before{content:'';display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--ok);margin-right:5px}
+.buy .legend .gap:before{background:#cf5742}
+.buy .legend .due:before{background:#0060b4}
+.buy .legend .quiet:before{background:#d6e0e7}
+.buy .method{font-size:13px;max-width:96ch;margin-top:15px}
+.buy .mobile{display:none}
+@media(max-width:1210px){
+.buy .cols{grid-template-columns:1.35fr .85fr 1fr 1fr .75fr}
+.buy .calendar{grid-column:1/-1;order:1}
+.buy .header .calendar{display:none}
+.buy .period{height:11px;margin:0 0 2px}
+.buy .period .due{border-bottom-width:5px}
+}
+@media(max-width:850px){
+.buy .cols{grid-template-columns:1fr 1fr;gap:12px}
+.buy .header{display:none}
+.buy .mobile{display:block;font-size:12px;color:#526c7c;margin-bottom:2px}
+.buy summary .part-name{grid-column:1/-1}
+.buy .calendar{grid-row:4}
+.buy details{padding:0 12px}
+.buy .period{height:14px}
+.buy nav a{font-size:13px;padding:7px 8px}
+}
+</style>
+{% macro qty(number) -%}{{('%g'|format(number))|replace('.',',')}}{%- endmacro %}
+<div class="buy">
+<div class="subtitle"><h1>Потребность в закупках</h1><span class="badge warn">Демо · 1С OData</span></div>
+<p class="muted">Учебный склад · {{start.strftime('%d.%m.%Y')}} — {{end.strftime('%d.%m.%Y')}} · Все данные вымышлены</p>
+<div class="bar">
+<nav aria-label="Сценарий поставки DEMO-001" data-pim-nav>
+{% for key,label in scenarios.items() %}
+<a href="{{url_for('procurement_demo',scenario=key)}}" {% if key==scenario %}aria-current="page"{% endif %}>{{label}}</a>
+{% endfor %}
+</nav>
+<strong role="status">Риск дефицита · {{risks}} из {{rows|length}}</strong>
+</div>
+<section class="book" aria-label="Прогноз по артикулам">
+<div class="cols header" aria-hidden="true">
+<span>Артикул</span><span>Свободно</span><span>Поступление</span><span>Первый дефицит</span><span class="calendar">Прогноз по дням</span><span>Не хватит</span>
+</div>
+{% for r in rows %}
+<details data-code="{{r.code}}">
+<summary class="cols">
+<span class="part-name"><b><span class="caret" aria-hidden="true">▶</span>{{r.code}}</b><small>{{r.name}}</small></span>
+<span><span class="mobile">Свободно</span><b>{{r.free}} шт.</b><small>{{qty(r.rate)}} шт./день</small></span>
+<span><span class="mobile">Поступление</span>{% if r.eta %}<b>+{{r.incoming}} шт.</b><small>{{r.eta.strftime('%d.%m.%Y')}}</small>{% else %}Не ожидается{% endif %}</span>
+<span><span class="mobile">Первый дефицит</span>
+{% if r.gap %}<b class="risk">{{'Сегодня' if r.gap==start else r.gap.strftime('%d.%m.%Y')}}</b><small>{{'До поставки' if r.before_eta else 'Дней с дефицитом · ' ~ r.lost_days}}</small>
+{% elif r.rate %}<b class="safe">Запаса хватит</b>{% else %}Нет продаж{% endif %}</span>
+<span class="calendar"><span class="period" aria-hidden="true">
+{% for d in r.daily %}<i class="{{'gap' if d.missing else 'quiet' if not r.rate}} {{'due' if d.arrival}}" title="{{d.day.strftime('%d.%m')}}{% if d.arrival %} · приход {{d.arrival}} шт.{% endif %} · {% if d.missing %}не хватит {{qty(d.missing)}}{% else %}остаток {{qty(d.closing)}}{% endif %} шт."></i>{% endfor %}
+</span></span>
+<span><span class="mobile">Не хватит за 30 дней</span><b class="{{'risk' if r.shortage}}">{{r.shortage}} шт.</b></span>
+</summary>
+<div class="facts">
+<span>На складе <strong>{{r.on_hand}} шт.</strong></span><span>В резерве <strong>{{r.reserved}} шт.</strong></span>
+<span>Остаток на {{end.strftime('%d.%m')}} <strong>{{qty(r.balance)}} шт.</strong></span>
+<span>Дней с дефицитом <strong>{{r.lost_days}}</strong></span>
+</div>
+<div class="receipt">
+{% for order in r.orders %}
+<p>Заказ {{order.id}} · Заказано {{order.qty}} шт. · Отменено {{order.cancelled}} · Принято {{order.received}} · Ожидается {{order.open}}</p>
+{% else %}<p>Заказов поставщику нет.</p>{% endfor %}
+{% if r.before_eta %}<strong class="risk">До поставки не хватит {{qty(r.before_eta)}} шт. Проверьте возможность ускорить отгрузку.</strong>{% endif %}
+</div>
+</details>
+{% endfor %}
+</section>
+<div class="legend"><span>Спрос покрыт</span><span class="gap">Дефицит</span><span class="due">День приёмки</span><span class="quiet">Нет продаж</span></div>
+<p class="muted method">Сценарий меняет поставку DEMO-001. Раскройте строку для проверки остатков и заказов. Расход равен средним продажам за предыдущие 30 дней. Поставка доступна с утра. Упущенный спрос не переносится. Нехватка показана за 30 дней без страхового запаса и округления до упаковки.</p>
+</div>

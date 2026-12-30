@@ -28,6 +28,13 @@
     function loading(value) {
       pending = value;
       document.querySelector('main').setAttribute('aria-busy', String(value));
+      // При «Назад» URL уже изменился. До ответа прежние поля не должны
+      // ни принимать правки, ни отправлять их по новому адресу.
+      if (returning) {
+        for (const element of document.querySelectorAll('main, main dialog[open], #catalog-search')) {
+          element.inert = value;
+        }
+      }
       window.dispatchEvent(new Event(value ? 'pim-pending' : 'pim-ready'));
     }
 
@@ -143,7 +150,8 @@
     });
     // Медленный ответ на прежний запрос не должен стереть новый ввод.
     document.addEventListener('input', event => {
-      if (pending && !returning && event.isTrusted) cancel();
+      const choice = event.target.matches?.('.filters select[form="catalog-search"]');
+      if (pending && !returning && (event.isTrusted || choice)) cancel();
     }, true);
     window.addEventListener('popstate', () => {
       const url = new URL(location.href);

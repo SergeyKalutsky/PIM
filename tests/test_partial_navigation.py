@@ -110,7 +110,8 @@ class PartialNavigation(unittest.TestCase):
             const errors=[];
             page.on('pageerror',err=>errors.push(err.message));
             page.on('console',msg=>{if (/Content Security Policy/i.test(msg.text())) errors.push(msg.text())});
-            let requests=0;
+            let requests=0, finishBack;
+            const backReady=new Promise(resolve=>{finishBack=resolve});
             await page.route('**/*',route=>{
               const req=route.request(), url=new URL(req.url());
               if (data.assets[url.pathname]) return route.fulfill(data.assets[url.pathname]);
@@ -120,6 +121,7 @@ class PartialNavigation(unittest.TestCase):
                   return new Promise(resolve=>setTimeout(resolve,400)).then(()=>route.fulfill(data.found));
                 }
                 requests++;
+                if (requests===3) return backReady.then(()=>route.fulfill(data.found));
                 return route.fulfill(url.searchParams.get('term')?data.found:data.reset);
               }
               return route.fulfill(data.initial);
@@ -140,8 +142,14 @@ class PartialNavigation(unittest.TestCase):
             await page.waitForURL(/book=struts$/);
             assert.equal(await input.inputValue(),'');
             await page.goBack();
+            await page.waitForSelector('main[inert][aria-busy=true]');
+            assert(await page.locator('#catalog-search').evaluate(form=>form.inert));
+            await input.evaluate(field=>field.focus());
+            assert.notEqual(await page.evaluate(()=>document.activeElement.id),'factory-term');
+            finishBack();
             await page.getByText('Позиций не найдено.',{exact:false}).waitFor();
             assert.equal(requests,3);
+            assert(await page.evaluate(()=>!document.querySelector('main').inert && !document.querySelector('#catalog-search').inert));
             assert.equal(await input.inputValue(),'A238');
             assert(await page.evaluate(()=> window.marker && !window.untrusted && !sessionStorage.getItem('htmx-history-cache')
                 && !localStorage.getItem('htmx-history-cache') && document.querySelector('#factory-image button').onclick!==null));
@@ -151,6 +159,25 @@ class PartialNavigation(unittest.TestCase):
             await input.fill('W213');
             await page.waitForTimeout(500);
             assert.equal(await input.inputValue(),'W213');
+            // Выбор в комбобоксе мышью синхронизирует скрытый select синтетическим input.
+            await page.evaluate(()=>{
+              const label=document.createElement('label');
+              label.className='filters';
+              label.innerHTML='<select hidden form="catalog-search"><option>1</option><option>2</option></select><button type="button">Выбрать</button>';
+              document.querySelector('main').prepend(label);
+              label.lastElementChild.onclick=()=>{
+                const select=label.firstElementChild;
+                select.value='2';
+                select.dispatchEvent(new Event('input',{bubbles:true}));
+              };
+            });
+            await input.fill('slow');
+            await input.press('Enter');
+            await page.getByText('Ищем…',{exact:true}).waitFor();
+            await page.getByText('Выбрать',{exact:true}).click();
+            await page.waitForTimeout(500);
+            assert.equal(await page.locator('select[form=catalog-search]').inputValue(),'2');
+            await input.fill('W213');
             await input.press('Enter');
             await page.waitForURL(/term=W213/);
             assert.deepEqual(errors,[]);

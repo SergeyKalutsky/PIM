@@ -159,18 +159,18 @@ def create_app(path=None,store_factory=None,*,dev=False):
             abort(403)
 
     def page(view,**values):
-        if view in ('card','crosses','catalog','factories'):
+        if view in ('card','crosses','catalog','factories','procurement_demo'):
             g.script_nonce=secrets.token_urlsafe(24)
         csrf=session.setdefault('csrf',secrets.token_urlsafe())
         # Подменяем только рабочую область одного экрана с тем же сеансом и правами.
-        if (request.method=='GET' and request.endpoint in ('catalog','card','factories','cross_workflow')
-                and view in ('card','catalog','factories','crosses') and g.get('user')):
+        if (request.method=='GET' and request.endpoint in ('catalog','card','factories','cross_workflow','procurement_demo')
+                and view in ('card','catalog','factories','crosses','procurement_demo') and g.get('user')):
             scope=[csrf,g.user['id'],sorted(g.allowed),view,bool(values.get('workspace'))]
             g.pim_scope=sha256(json.dumps(scope).encode()).hexdigest()
             g.pim_fragment=request.headers.get('HX-Request')=='true'
         return render_template('admin.html',view=view,groups=GROUPS,planned=PLANNED,rights=RIGHTS,use_pg=use_pg,
                                trail=breadcrumbs.trail(view,values),
-                               pages=PAGES,csrf=csrf,**values)
+                               pages=PAGES,csrf=csrf,procurement_demo_enabled=dev,**values)
 
     @app.get('/static/pim/<asset>')
     def pim_script(asset):
@@ -561,6 +561,9 @@ def create_app(path=None,store_factory=None,*,dev=False):
     register(app,page,require,check_rev,CATEGORIES,ROOT/'data/pim.sqlite3',use_pg=use_pg)
     import factories
     factories.register(app,page,require,CATEGORIES,ROOT/'data/pim.sqlite3',use_pg=use_pg)
+    if dev:
+        import procurement_demo
+        procurement_demo.register(app,page,require)
     if use_pg:
         import catalog_export, catalog_upload, data_jobs
         catalog_export.register(app,require,CATEGORIES)

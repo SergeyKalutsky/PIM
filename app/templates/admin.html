@@ -1,6 +1,6 @@
 {% if not g.pim_fragment %}<!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-{% set titles={'factories':'Заводы','crosses':'Управление данными','exchange':'Обмен данными','history':'История изменений','users':'Сотрудники','edit':'Права сотрудника','rename':'Имя сотрудника','roles':'Роли','audit':'Журнал доступа','login':'Вход в PIM','password':'Смена пароля','new':'Новый сотрудник','home':'Мой доступ','catalog':'Каталог GS','card':'Карточка артикула','error':'Запрос не выполнен'} %}
+{% set titles={'procurement_demo':'Закупки · Демо','factories':'Заводы','crosses':'Управление данными','exchange':'Обмен данными','history':'История изменений','users':'Сотрудники','edit':'Права сотрудника','rename':'Имя сотрудника','roles':'Роли','audit':'Журнал доступа','login':'Вход в PIM','password':'Смена пароля','new':'Новый сотрудник','home':'Мой доступ','catalog':'Каталог GS','card':'Карточка артикула','error':'Запрос не выполнен'} %}
 <title>{{titles[view]}} · GS PIM</title>
 <link rel="icon" href="/static/favicon.ico" type="image/x-icon">
 {% if g.pim_scope %}
@@ -121,6 +121,7 @@ label input:not([type=checkbox]),label select{display:block;margin:6px 0 16px;wi
 {% elif view=='crosses' %}{% include 'crosses.html' %}
 {% elif view=='exchange' %}{% include 'exchange.html' %}
 {% elif view=='factories' %}{% include 'factory_catalog.html' if book_catalog else 'factories.html' %}
+{% elif view=='procurement_demo' %}{% include 'procurement_demo.html' %}
 {% elif view=='catalog' %}{% include 'catalogue.html' %}
 {% elif view=='card' %}{% include 'article_card.html' %}
 {% endif %}</main>

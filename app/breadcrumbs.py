@@ -33,6 +33,8 @@ def trail(view,data):
         tab=data['tab']
         if tab!='overview':
             path.append((data['tabs'].get(tab,{'specs':'Характеристики','edit':'Редактирование'}.get(tab)),None))
+    elif view=='procurement_demo':
+        path.append(('Закупки · Демо',None))
     elif view=='factories':
         company=data.get('company')
         path.append(('Заводы',url_for('factories',**data.get('params',{}))))
