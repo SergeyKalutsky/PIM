@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="810" height="465" viewBox="0 0 540 310" role="img">
+<title>3 · Shallow lip</title><desc>Identification sketch only. Internal proportions schematic.</desc>
+<defs><pattern id="body" patternUnits="userSpaceOnUse" width="8" height="8"><rect width="8" height="8" fill="#b9e3dc"/><path d="M0 8L8 0" stroke="#6bb2a6"/></pattern>
+<g id="half" stroke="#173d45" stroke-width="1.65" stroke-linejoin="round"><path fill="url(#body)" d="M0 0 H100 V100 H84 V30 H42 V40 H30 L0 13 Z"/><path fill="#b9c9d6" d="M32 7H95V94H86V17H32Z"/></g></defs>
+<rect width="540" height="310" fill="#f8faf9"/>
+<g font-family="Segoe UI,Arial,sans-serif" fill="#173d45" font-size="15">
+<text x="19" y="29" font-size="20" font-weight="700">3</text><text x="520" y="28" text-anchor="end" fill="#804714">Shallow lip</text>
+<path d="M270 54V200" stroke="#8ba1a6" stroke-dasharray="10 4 2 4"/>
+<use href="#half" transform="translate(360.46153846153845 95.6923076923077) scale(0.7753846153846153 0.6461538461538461)"/>
+<use href="#half" transform="translate(179.53846153846155 95.6923076923077) scale(-0.7753846153846153 0.6461538461538461)"/>
+<g stroke="#3b6974" fill="none" text-anchor="middle"><style>text{stroke:none;fill:#173d45}</style><path d="M102 163.30769230769232V256H438V163.30769230769232"/><text x="270" y="251">D</text><path d="M179.53846153846155 104.09230769230768V221H360.46153846153845V104.09230769230768"/><text x="270" y="216">d₁</text><path d="M440 95.6923076923077H477V160.30769230769232H440"/><text x="492" y="132.0">H</text></g>
+    <text x="20" y="292" font-size="12">Identification only · ORPAV 61 · schematic</text>
+<text x="520" y="292" text-anchor="end" font-size="12">GS PIM / R1</text></g></svg>

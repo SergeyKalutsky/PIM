@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 310" width="810" height="465" role="img">
+    <title>12 · Waisted section · schematic axial section</title>
+    <desc>Original identification guide based on Emmetec / ORPAV 61, printed page 57, drawing 12. Not to scale or for manufacture.</desc>
+    <defs><pattern id="body" width="8" height="8" patternUnits="userSpaceOnUse">
+    <rect width="8" height="8" fill="#b9e3dc"/><path d="M0 8L8 0" stroke="#6bb2a6" stroke-width="1"/></pattern>
+    <g id="half" stroke="#173d45" stroke-width="2.2" stroke-linejoin="round"><path fill="url(#body)" d="M330 128 L348 78 H376 L394 111 L418 92 H444 V119 L422 140 L444 159 V187 H339 L330 167 Z"/></g></defs>
+    <rect width="540" height="310" fill="#f8faf9"/>
+    <g font-family="Segoe UI,Arial,sans-serif" fill="#173d45" font-size="15">
+    <text x="20" y="29" font-size="21" font-weight="700">12</text>
+    <text x="520" y="28" text-anchor="end" fill="#53696e" font-size="12">AXIAL SECTION  /  NTS</text>
+    <path d="M270 41V200" stroke="#8ba1a6" stroke-dasharray="12 4 2 4"/>
+    <use href="#half"/><use href="#half" transform="translate(540 0) scale(-1 1)"/>
+    <g stroke="#3b6974" fill="none" stroke-width="1.15">
+    <path d="M96 191V263 M444 191V263 M96 255H444 M104 252L96 255L104 258 M436 252L444 255L436 258"/>
+    <path d="M210 142V224 M330 142V224 M210 216H330 M218 213L210 216L218 219 M322 213L330 216L322 219"/>
+    <path d="M376 78H488 M447 187H488 M481 78V187 M478 85L481 78L484 85 M478 180L481 187L484 180"/>
+    <path d="M96 92H52 M96 187H52 M59 92V187 M56 99L59 92L62 99 M56 180L59 187L62 180"/>
+        <text x="43" y="146" stroke="none" fill="#173d45">h₁</text>
+    <path d="M423 140 L320 43 H259" stroke="#995716" stroke-width="1.6"/>
+    </g>
+    <circle cx="423" cy="140" r="3" fill="#995716"/>
+    <g text-anchor="middle" font-weight="600"><text x="270" y="209">d₁</text><text x="270" y="248">D</text>
+    <text x="498" y="137">H</text></g>
+    <text x="291" y="35" text-anchor="middle" fill="#804714" font-size="14" font-weight="600">Outer relief</text>
+    <text x="20" y="293" font-size="12" fill="#50666d">Reference only · ORPAV 61 p. 57 · 12</text>
+    <text x="520" y="293" text-anchor="end" font-size="12" fill="#50666d">GS PIM / R2</text>
+    </g></svg>
