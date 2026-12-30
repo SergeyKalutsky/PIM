@@ -1,0 +1,94 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GS · Поиск сальников</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f6;color:#152e38;font:14px/1.5 system-ui,sans-serif}
+header{flex-wrap:wrap;background:#122f39;color:white;padding:15px 4%;display:flex;align-items:center;gap:18px}header b{font-size:20px;letter-spacing:1px}header span{color:#abd5cf}
+main{max-width:1480px;margin:auto;padding:20px 4%}section,aside{background:white;border:1px solid #d5dfe2;border-radius:10px;padding:18px;min-width:0}
+h1,h2,p{margin:0 0 10px}h1{font-size:26px}h2{font-size:18px}small,.muted{color:#536971}small{font-size:12px}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.spread{justify-content:space-between}
+input,select,button{font:inherit;border:1px solid #c6d3d7;background:white;border-radius:6px;padding:7px 10px;color:inherit;min-width:0}
+button{cursor:pointer;font-weight:600}button:hover,tr:hover{background:#ecf6f5}button:disabled{opacity:.45;cursor:default}
+.primary{background:#096e68;color:white;border-color:#096e68}.primary:hover{background:#125951}
+.filters label{flex:1;min-width:125px}label{display:grid;gap:4px;font-size:13px;font-weight:600}input,select{width:100%;font-weight:400}
+.sizes{display:grid;grid-template-columns:90px repeat(5,1fr);gap:8px;align-items:center;margin:15px 0}
+.grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(330px,1fr);gap:16px;margin-top:16px}
+aside{align-self:start;overflow-wrap:anywhere}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;white-space:nowrap}td,th{padding:9px 7px;text-align:right;border-bottom:1px solid #e3eaec}th{font-size:12px;color:#577079}td:first-child,th:first-child{text-align:left}td button{padding:0;border:none;background:none;color:#006962}tr{cursor:pointer}.chosen{background:#dff3ef}
+svg{width:100%;background:#f5f9fa;border-radius:6px;margin:10px 0}svg text{font:600 13px system-ui;fill:#0a615f}dl{display:grid;grid-template-columns:106px 1fr;gap:9px}dd{margin:0}dt{color:#54717c}.warn{color:#9a4a08}.foot{margin-top:14px}
+@media(max-width:980px){.grid{grid-template-columns:1fr}aside{grid-row:1}svg{max-height:230px}}
+@media(max-width:600px){main{padding:12px}section,aside{padding:10px}.sizes{grid-template-columns:60px repeat(5,minmax(0,1fr));gap:3px}.sizes input{padding:6px 2px;font-size:12px}.sizes b{font-size:11px}}
+</style>
+<header><b>GS</b><span>Каталог / Конструкторский отдел</span><a style="color:white;margin-left:auto" href="profiles.html">Профили ↗</a></header>
+<main><div class="row spread"><h1>Поиск сальников</h1><div class="row"><button id="sample" class="primary">Пример 25 × 35 × 6,9/7</button><button id="reset">Сбросить</button></div></div>
+<section><div class="filters row">
+<label>Артикул или описание<input id="query" placeholder="SL-00009"></label>
+<label>Бренд<select id="brand"></select></label><label>Профиль по каталогу<select id="profile"></select></label>
+<label>Применение<select id="use"></select></label>
+<label>Проверка<select id="review"><option value="normal">Без спорных записей</option><option value="flag">Требуют проверки</option><option value="all">Все записи</option></select></label>
+</div>
+<div class="sizes" id="sizes"></div>
+<small>Размеры указаны в мм по умолчанию. Ненужные поля оставьте пустыми. Значение ± задаёт диапазон поиска. Производственные допуски берите из утверждённого чертежа.</small>
+</section>
+<div class="grid"><section><div class="row spread"><h2 id="count"></h2><small>Варианты для проверки</small></div>
+<div class="scroll"><table><thead><tr><th>Артикул</th><th>Бренд</th><th>ID</th><th>OD / OD₂</th><th>H / H₂</th><th>Профиль</th></tr></thead><tbody id="results"></tbody></table></div>
+<div class="row spread foot"><button id="prev">Назад</button><small id="page"></small><button id="next">Далее</button></div></section>
+<aside id="detail"></aside></div>
+</main>
+<script>
+const data=/*RECORDS*/;
+const $=id=>document.getElementById(id),axes=['ID','OD','OD₂','H','H₂'],fmt=n=>n==null?'—':(n/1000).toLocaleString('ru-RU');
+const esc=s=>String(s??'—').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const pair=(a,b)=>fmt(a)+(b==null?'':' / '+fmt(b));
+for(const [id,index] of [['brand',0],['profile',7],['use',8]]){
+ const sel=$(id);sel.add(new Option('Все',''));
+ for(const item of [...new Set(data.map(r=>r[index]))].sort())sel.add(new Option(item??'Не указан',item??'?'));
+}
+$('sizes').innerHTML='<b>мм</b>'+axes.map(a=>'<b>'+a+'</b>').join('')+['Размер','±'].map((l,j)=>'<b>'+l+'</b>'+axes.map((a,i)=>'<input aria-label="'+a+' '+l+'" inputmode="decimal" id="v'+j+i+'" placeholder="'+(j?'0':'Любой')+'">').join('')).join('');
+let list=[],page=0,selected=null;const limit=14;
+function number(s){s=s.trim().replace(',','.');return s===''?null:/^\d+(\.\d{0,3})?$/.test(s)?Math.round(Number(s)*1000):NaN}
+function filter(){
+ const q=$('query').value.toLowerCase().trim(),mode=$('review').value;
+ const sizes=axes.map((_,i)=>[number($('v0'+i).value),number($('v1'+i).value)??0]);
+ const invalid=sizes.some(([n,w])=>Number.isNaN(n)||Number.isNaN(w)||(n===null&&w>0));
+ list=invalid?[]:data.filter(r=>(mode==='all'||(mode==='flag')===Boolean(r[9]))&&
+ (!q||(r[1]+' '+r[10]).toLowerCase().includes(q))&&
+ [['brand',0],['profile',7],['use',8]].every(([id,i])=>!$(id).value||$(id).value===(r[i]??'?'))&&
+ sizes.every(([n,w],i)=>n===null||(r[i+2]!=null&&Math.abs(r[i+2]-n)<=w)));
+ page=0;selected=list[0];render();
+ if(invalid)$('count').textContent='Укажите размер и не более трёх знаков после запятой';
+}
+function render(){
+ $('count').textContent='Найдено '+list.length.toLocaleString('ru-RU');
+ $('prev').disabled=!page;$('next').disabled=(page+1)*limit>=list.length;
+ $('page').textContent=list.length?'Стр. '+(page+1)+' из '+Math.ceil(list.length/limit):'';
+ $('results').innerHTML=list.slice(page*limit,(page+1)*limit).map((r,i)=>'<tr data-i="'+i+'" class="'+(r===selected?'chosen':'')+'"><td><button>'+esc(r[1])+'</button></td><td>'+esc(r[0])+'</td><td>'+fmt(r[2])+'</td><td>'+pair(r[3],r[4])+'</td><td>'+pair(r[5],r[6])+'</td><td>'+esc(r[7])+'</td></tr>').join('');
+ const r=selected;if(!r){$('detail').textContent='Ничего не найдено. Измените условия или сбросьте фильтры.';return}
+ $('detail').innerHTML='<small>ВЫБРАННЫЙ АРТИКУЛ</small><h2>'+esc(r[0])+' · '+esc(r[1])+'</h2><p>'+esc(r[10])+'</p>'+(r[9]?'<b class="warn">'+esc(r[9])+'</b>':'')+
+ `<svg viewBox="0 0 360 224" role="img" aria-label="Схема размеров сальника">
+ <g stroke="#26646d" fill="#cfe4e5" stroke-width="1.5"><circle cx="106" cy="112" r="72"/><circle cx="106" cy="112" r="40" fill="#f5f9fa"/><rect x="234" y="40" width="64" height="32"/><rect x="234" y="152" width="64" height="32"/></g>
+ <path stroke="#91a9b0" stroke-dasharray="5 4" d="M12 112H348M106 27V199M234 72H298M234 152H298"/>
+ <g stroke="#096e68" fill="none"><path d="M34 112V23M178 112V23M34 28H178M66 112H146M234 40V23M298 40V23M234 28H298"/><path d="M40 25l-6 3 6 3m132-6 6 3-6 3M72 109l-6 3 6 3m68-6 6 3-6 3M240 25l-6 3 6 3m52-6 6 3-6 3"/></g>
+ <g text-anchor="middle"><text x="106" y="18">OD ${fmt(r[3])}</text><text x="106" y="104">ID ${fmt(r[2])}</text><text x="266" y="18">H ${fmt(r[5])}</text>
+ <text x="106" y="209">OD₂ ${fmt(r[4])}</text><text x="266" y="209">H₂ ${fmt(r[6])}</text></g></svg>`+
+ '<p class="muted">Схема без масштаба. Дополнительные размеры приведены в порядке записи в источнике. Геометрия кромки и базы измерений требуют проверки.</p>'+
+ '<dl><dt>Профиль</dt><dd>'+esc(r[7])+'</dd><dt>Материал</dt><dd>Нет подтверждения</dd><dt>Допуски</dt><dd>Нет подтверждения</dd><dt>Чертёж</dt><dd>Нет проверенного чертежа</dd><dt>Источник</dt><dd>'+esc(r[11])+'<br>'+esc(r[12])+' · строка '+r[13]+'</dd></dl>';
+ if(/*PROFILES*/.includes(r[7])){
+  const link=document.createElement('a');link.href='profiles.html#'+r[7];
+  link.textContent='Сравнить профиль '+r[7]+' в разрезе ↗';link.style.color='#00635e';
+  $('detail').querySelector('h2').after(link);
+ }
+}
+$('results').onclick=e=>{const tr=e.target.closest('tr');if(tr){selected=list[page*limit+Number(tr.dataset.i)];render()}};
+function move(n){page+=n;selected=list[page*limit];render()}
+$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
+function clearAll(){document.querySelectorAll('input').forEach(e=>e.value='');document.querySelectorAll('select').forEach(e=>e.selectedIndex=0)}
+$('reset').onclick=()=>{clearAll();filter()};
+$('sample').onclick=()=>{clearAll();['25','35','','6,9','7'].forEach((v,i)=>$('v0'+i).value=v);$('profile').value='1PM';filter()};
+function openProfile(){
+ const code=location.hash.slice(1);
+ if([...$('profile').options].some(o=>o.value===code)&&code){
+  clearAll();$('brand').value='GS';$('profile').value=code;$('review').value='all';
+ }
+ filter();
+}
+document.querySelectorAll('input,select').forEach(e=>e.oninput=filter);window.onhashchange=openProfile;openProfile();
+</script></html>

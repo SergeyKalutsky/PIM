@@ -1,0 +1,117 @@
+{% set cross = panel=='aftermarket' %}
+{% set kind = 'cross' if cross else 'oe' %}
+{% set editable = 'cross.propose' in allowed if cross else 'cross.oe' in allowed %}
+{% set approve = editable and 'cross.approve' in allowed %}
+{% set reject = editable and 'cross.reject' in allowed %}
+{% set title = 'аналог' if cross else 'номер OE' %}
+{% set suggested = g.suggested_task if cross and g.suggested_task else none %}
+<div class="x-tools x-flex">
+<input type="search" data-number-filter placeholder="Марка, номер или источник" aria-label="Поиск по номерам">
+<select data-number-state aria-label="Статус">
+<option value="">Все статусы</option><option value="confirmed">Подтверждённые</option>
+{% if editable %}<option value="candidate">Кандидаты</option><option value="needs_review">На проверке</option><option value="rejected">Отклонённые</option>{% endif %}
+</select>
+{% if editable %}
+<button type="button" class="x-primary" data-open="x-add">+ Добавить {{title}}</button>
+<dialog id="x-add" {{'data-suggested' if suggested}}>
+{{dialog_title('Добавить '~title)}}
+<form method="post" action="{{ws_link()}}">{{identity()}}
+{{number_fields(cross,dict(brand=suggested.label,value=suggested.value) if suggested else none)}}
+<button class="x-primary" name="action" value="add_{{kind}}">Добавить {{title}}</button>
+</form></dialog>
+<dialog id="x-edit">{{dialog_title('Изменить '~title)}}
+<form method="post" action="{{ws_link()}}">{{identity()}}
+<input name="number_id" type="hidden"><input name="number_rev" type="hidden">
+{{number_fields(cross)}}<small>После изменения номер потребуется проверить снова.</small>
+<button class="x-primary" name="action" value="edit_{{kind}}">Сохранить</button>
+</form></dialog>
+{% endif %}
+</div>
+{% set can_select=approve or reject or (not cross and editable) %}
+{% if can_select %}
+<form method="post" action="{{ws_link()}}" id="x-bulk" class="x-tools x-flex" hidden>
+{{identity()}}<b data-selected></b>
+<span data-bulk-message role="status"></span>
+{% if approve %}<button class="x-primary" name="action" value="approve_{{kind}}">Подтвердить</button>{% endif %}
+{% if reject %}<button class="x-danger" type="button" data-reject-selected aria-haspopup="dialog">Отклонить</button>{% endif %}
+{% if not cross %}
+<button name="action" value="assembly_oe">К узлу</button>
+<button name="action" value="direct_oe">К детали</button>
+<button name="action" value="unlink_oe">Снять привязку</button>
+{% endif %}
+</form>
+{% endif %}
+{% if reject %}
+<dialog id="x-bulk-reject">{{dialog_title('Отклонить выбранные номера')}}
+<form method="post" action="{{ws_link()}}">{{identity()}}
+<input type="hidden" name="action" value="reject_{{kind}}">
+<div data-reject-targets></div>
+<p data-reject-count></p>
+<label>Причина отклонения<textarea name="note" required maxlength="500" rows="3" autofocus></textarea></label>
+<button type="submit" class="x-danger">Отклонить выбранные</button>
+</form></dialog>
+<dialog id="x-reject">{{dialog_title('Отклонить '~title)}}
+<form method="post" action="{{ws_link()}}">{{identity()}}
+<input type="hidden" name="number_id"><input type="hidden" name="number_rev">
+<p data-reference></p><label>Причина отклонения<textarea name="note" required maxlength="500" rows="3"></textarea></label>
+<button class="x-danger" name="action" value="reject_{{kind}}">Отклонить</button></form></dialog>
+{% endif %}
+{% set sections=[('direct','Аналоги')] if cross else [('direct','Прямые OE'),('assembly','Узлы'),('unlinked','Без привязки')] %}
+{% if editable and rejected[panel] %}{% set sections=sections+[('rejected','Отклонённые')] %}{% endif %}
+{% if not cross %}
+<div class="x-subtabs x-flex" role="group" aria-label="Группы OE">
+{% for section,heading in sections %}
+<button type="button" data-oe-section="{{section}}" aria-pressed="{{'true' if loop.first else 'false'}}">{{heading}} <span>{{records|selectattr('section','equalto',section)|list|length}}</span></button>
+{% endfor %}
+</div>
+{% endif %}
+{% for section,heading in sections %}
+{% set subset=records|selectattr('section','equalto',section)|list %}
+{% if subset %}
+<div data-number-group="{{section}}">
+<h2 {{'hidden' if not cross or section=='direct'}}>{{'OE узла' if section=='assembly' else heading}} <small data-row-count>{{subset|length}}</small></h2>
+<div class="x-table" role="region" aria-label="{{heading}}" tabindex="0"><table aria-label="{{heading}}" class="x-numbers">
+<thead><tr>{% if can_select %}<th><input type="checkbox" data-all aria-label="Выбрать все видимые номера группы {{heading}}"></th>{% endif %}
+<th>Марка</th><th>Номер</th><th>Статус</th>{% if editable %}<th>Источник</th><th>Действия</th>{% endif %}</tr></thead>
+<tbody>
+{% for n in subset %}
+<tr data-status="{{n.state}}" data-id="{{n.id}}" data-rev="{{n.rev}}" data-brand="{{n.brand or ''}}" data-value="{{n.value}}" {% if cross and g.remove_task and g.remove_task.number_id==n.id %}data-disputed{% endif %}>
+{% if can_select %}<td><input aria-label="Выбрать {{n.brand or ''}} {{n.value}}" type="checkbox" form="x-bulk" name="targets" value="{{n.id}}:{{n.rev}}"></td>{% endif %}
+<td>{{n.brand or '—'}}</td><td><div class="x-code">
+<a href="{{url_for('catalog',q=n.value)}}">{{n.value}}</a>
+{% if editable and (not n.confirmed or approve) and (n.state!='rejected' or reject) %}
+<button type="button" class="x-pencil" data-open="x-edit" title="Изменить" aria-label="Изменить {{title}} {{n.value}}">
+<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 21l5-1L21 7l-4-4L4 16z M14 6l4 4"/></svg></button>
+{% endif %}
+</div>{% if n.relation %}<small>{{n.relation}}</small>{% endif %}</td>
+<td><span class="x-state {{n.state}}">{{n.status}}</span></td>
+{% if editable %}
+<td class="x-origin">
+{% if n.sources or n.note %}
+<details><summary>{{n.sources[0].split(' · ')[0] if n.sources else 'Решение'}}{% if n.sources|length>1 %} +{{n.sources|length-1}}{% endif %}</summary>
+{% for source in n.sources %}<small>{{source}}</small>{% endfor %}
+{% if n.note %}<small>{{n.note|replace('Matched aftermarket article ', 'Совпал артикул аналога ')|replace('Classified as assembly OE', 'Отнесено к OE узла')}}</small>{% endif %}
+</details>
+{% else %}—{% endif %}
+</td>
+<td>
+<form class="x-flex x-actions" method="post" action="{{ws_link()}}">{{identity(n)}}
+{% if approve and (cross or n.relationship in ('direct_replacement','fits_assembly')) and not n.confirmed and n.value|trim and (not cross or n.brand|default('',true)|trim) %}<button class="x-confirm" name="action" value="approve_{{kind}}" title="Подтвердить" aria-label="Подтвердить {{title}} {{n.value}}">✓</button>{% endif %}
+{% if reject and n.state!='rejected' %}<button class="x-danger" type="button" data-open="x-reject" title="Отклонить" aria-label="Отклонить {{title}} {{n.value}}">×</button>{% endif %}
+{% if not cross and (not n.confirmed or approve) and (section!='rejected' or reject) %}
+{% if section!='assembly' %}<button class="x-route" name="action" value="assembly_oe">К узлу</button>{% endif %}
+{% if section!='direct' %}<button class="x-route" name="action" value="direct_oe">К детали</button>{% endif %}
+{% if section not in ('unlinked','rejected') %}
+<button type="button" popovertarget="route-{{n.id}}" aria-label="Другие действия с OE {{n.value}}" title="Другие действия">•••</button>
+<div popover id="route-{{n.id}}" class="x-pop"><button name="action" value="unlink_oe">Снять привязку</button></div>
+{% endif %}
+{% endif %}
+</form>
+</td>
+{% endif %}
+</tr>
+{% endfor %}
+</tbody></table></div></div>
+{% endif %}
+{% endfor %}
+<p class="muted" data-no-numbers {{'hidden' if records}}>Нет доступных номеров по выбранным условиям.</p>

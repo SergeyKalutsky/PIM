@@ -1,0 +1,184 @@
+<style>
+.lookup{--rule:1px solid #dfe8eb;background:#fff;border:var(--rule);border-radius:10px;font-size:13px}
+.lookup h2{margin:0;font-size:14px;line-height:1.35}
+.lookup .strip{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px}
+.lookup .strip>a{margin-left:auto;font-size:12px}
+.lookup h2 a{color:inherit;font-weight:680}
+.lookup h2 span{margin-left:5px;font-weight:500;font-size:12px;color:#57717c}
+.lookup small{font-size:12px}
+.lookup .strip .local-search{margin:0 0 0 auto;padding:4px 7px;font-size:12px;border-radius:5px;width:min(45%,180px);height:27px}
+.lookup .summary-grid{display:grid;grid-template-columns:minmax(0,1fr)}
+.lookup .summary-grid:has(figure){grid-template-columns:clamp(155px,27%,290px) minmax(0,1fr)}
+.lookup figure{margin:0;display:grid;grid-template-rows:1fr auto;align-content:center;border-right:var(--rule);min-width:0;padding:8px}
+.lookup .picture{position:relative;display:grid;place-items:center;background:white;width:100%;padding:0;min-height:110px;cursor:zoom-in}
+.lookup .picture img{width:100%;height:clamp(112px,17cqw,156px);object-fit:contain}
+.lookup .picture svg{position:absolute;top:3px;right:4px;color:#4b6e77;background:#fff;border-radius:4px}
+.lookup figcaption{text-align:center;color:#637984;font-size:11px}
+.lookup dialog{padding:10px;border:0;border-radius:12px;max-width:min(94vw,940px);color:inherit}
+.lookup dialog::backdrop{background:#102f3bb0}
+.lookup dialog img{display:block;max-width:100%;max-height:72vh;margin:auto}
+.lookup dialog .line{margin:2px 6px 6px}.lookup dialog button{padding:6px 10px}
+.lookup .summary{min-width:0;padding:10px 14px;align-self:start}
+.lookup dl{margin:0}
+.lookup .facts>div{display:grid;grid-template-columns:minmax(0,clamp(112px,29%,196px)) minmax(0,1fr);gap:10px;padding:3px 0}
+.lookup .facts>div+div{border-top:1px solid #edf2f4}
+.lookup dt{color:#48616b}
+.lookup dd{margin:0}
+.lookup .comment dd,.lookup .application dd{white-space:pre-line}
+.lookup .comment dd{max-height:6em;overflow:auto;scrollbar-width:thin}
+.lookup .application-extra{border:0;border-radius:0;padding:2px 0;margin:0}
+.lookup .application-extra summary{font-size:12px;color:var(--gs-blue);margin:0}
+.lookup .specs{margin-top:6px;border-top:var(--rule);padding-top:7px}
+.lookup .specs .strip{margin-bottom:0}
+.lookup .specs .facts>div{grid-template-columns:minmax(0,40%) minmax(0,1fr)}
+.lookup .specs .empty{color:#607982;font-size:12px}
+.lookup .observation{display:inline}
+.lookup .observation+.observation::before{content:' · '}
+.lookup .observation small{display:inline;margin:0;font-size:11px}
+.lookup .joined{display:flex;align-items:baseline;gap:4px 9px;flex-wrap:wrap}
+.lookup .fit .models{max-height:136px;overflow:auto;scrollbar-width:thin}
+.lookup .vehicle-model{border:none;margin:0;border-radius:0;padding:0}
+.lookup .vehicle-model+.vehicle-model{border-top:1px solid #edf2f4}
+.lookup .vehicle-model summary{display:flex;align-items:center;gap:7px;list-style:none;font-weight:550;font-size:13px;padding:4px 2px}
+.lookup .vehicle-model summary::-webkit-details-marker{display:none}
+.lookup .vehicle-model summary::before{content:'';flex:none;width:6px;height:6px;border:solid #53737e;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);margin-right:3px}
+.lookup .vehicle-model[open] summary::before{transform:rotate(45deg)}
+.lookup .vehicle-model summary strong{font-weight:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lookup .vehicle-model[open] summary strong{white-space:normal}
+.lookup .vehicle-model summary span{flex:none;color:#526a72;background:#edf3f5;border-radius:4px;padding:0 5px;font-size:12px}
+.lookup .vehicle-model .period{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
+.lookup .vehicle-model[open] summary{margin:0}
+.lookup .fit .models:has([open]){max-height:310px}
+.lookup .strip .manage-numbers{margin-left:3px}
+.lookup .reference-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);border-top:var(--rule)}
+.lookup .reference-grid>.fit{grid-column:1/-1}
+.lookup .refs{padding:9px 12px;min-width:0}
+.lookup .fit~.refs{border-top:var(--rule)}
+.lookup .aftermarket{border-left:var(--rule)}
+.lookup .num-group{display:grid;grid-template-columns:minmax(70px,26%) minmax(0,1fr);align-items:baseline;gap:3px 8px;padding:5px 0}
+.lookup .num-group+.num-group{border-top:1px solid #ecf1f3}
+.lookup .num-label{font-size:12px;line-height:1.4;color:#405c6a}
+.lookup .num-label small{font-size:11px;display:block}
+.lookup .badge{font-size:11px;padding:1px 5px}
+.lookup .num-set{display:flex;flex-wrap:wrap;gap:2px 9px;align-items:baseline}
+.lookup .num-set a{font-size:13px;line-height:1.6;font-weight:550;color:var(--gs-blue);font-variant-numeric:tabular-nums}
+.lookup .num-set a:hover{text-decoration:underline}
+.lookup .num-set a.hit{border-radius:3px;color:var(--gs-dark);background:var(--gs-light);box-shadow:0 0 0 2px var(--gs-light)}
+@container(max-width:700px){
+ .lookup .summary{padding:8px 10px}
+ .lookup .facts>div{gap:7px}
+ .lookup .refs{padding:7px 10px}
+ .lookup .num-group{grid-template-columns:minmax(76px,20%) minmax(0,1fr);padding:3px 0}
+}
+@container(max-width:610px){
+ .lookup .reference-grid{grid-template-columns:minmax(0,1fr)}
+ .lookup .aftermarket{border-left:0;border-top:var(--rule)}
+}
+@container(max-width:485px){
+ .lookup .summary-grid:has(figure){grid-template-columns:minmax(0,1fr)}
+ .lookup figure{border:0;border-bottom:var(--rule);padding:3px 8px}
+ .lookup .facts>div{grid-template-columns:minmax(0,35%) minmax(0,1fr)}
+ .lookup .num-set{gap:2px 7px}
+ .lookup .num-set a{font-size:12px}
+ .lookup .strip .local-search{width:min(45%,135px)}
+ .lookup .vehicle-model summary{font-size:12px;gap:5px}
+}
+</style>
+{% macro number_box(kind,groups) %}
+<div class="refs {{kind}}" data-filter>
+<div class="strip"><h2>{{tabs[kind]}}<span>{{counts[kind]}}</span></h2>
+{% if kind in number_editors %}<a class="manage-numbers" href="{{urls[kind]}}">Проверить</a>{% endif %}
+{% if counts[kind]>7 %}<input class="local-search" type="search" placeholder="Марка или номер" aria-label="Поиск в разделе «{{tabs[kind]}}»">{% endif %}</div>
+{% for (brand,status,confirmed,relation),entries in groups.items() %}
+<div class="num-group">
+<div class="num-label"><strong>{{brand or 'Без марки'}}</strong>
+{% if relation %}<small>{{relation}}</small>{% endif %}
+{% if review %}<span class="badge {{'warn' if not confirmed}}">{{status}}</span>{% endif %}</div>
+<div class="num-set">{% for row in entries %}
+<a class="{{'hit' if row.matched}}" data-lookup="{{brand}} {{row.value}}" href="{{url_for('catalog',q=row.value)}}" title="Найти в каталоге">{{row.value}}</a>
+{% endfor %}</div></div>
+{% else %}<small>{{'Сведения недоступны.' if source_state=='offline' and kind=='identifier' else 'Нет данных.' if review else 'Нет подтверждённых номеров.'}}</small>{% endfor %}
+<small class="nothing" hidden>Ничего не найдено.</small>
+</div>
+{% endmacro %}
+{% macro characteristic(field) %}
+<div class="{{field.code}}"><dt>{{field.name}}</dt>
+<dd>{% if field.value %}<span class="observation"><b>{{field.value}}</b> <span class="badge">GS</span></span>{% endif %}
+{% for observation in field.observations %}<span class="observation"><b>{{observation.value}}</b>{% if review %} <small>{{observation.status}}</small>{% endif %}</span>{% endfor %}
+{% if not field.value and not field.observations %}<small>Не указано</small>{% endif %}</dd></div>
+{% endmacro %}
+{% macro application_rows(entries) %}
+{% for label,value in entries %}<div class="application"><dt>{{label}}</dt><dd>{{value}}</dd></div>{% endfor %}
+{% endmacro %}
+<div class="lookup">
+<div class="summary-grid">
+{% if main_photo %}
+<figure>
+<button class="picture" type="button" aria-label="Увеличить фото {{item.code}}" aria-haspopup="dialog">
+<img src="{{main_photo}}" alt="GS {{item.code}}">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6M7 10h6M10 7v6"/></svg>
+</button>
+<figcaption>Фото GS</figcaption>
+<dialog aria-label="Фото GS"><div class="line"><strong>GS {{item.code}}</strong><form method="dialog"><button>Закрыть</button></form></div></dialog>
+<script nonce="{{g.script_nonce}}">
+(() => {
+ const button=document.querySelector('.lookup .picture');
+ const dialog=document.querySelector('.lookup dialog');
+ button.addEventListener('click',()=>{
+   if(!dialog.querySelector('img')) dialog.append(button.querySelector('img').cloneNode());
+   dialog.showModal();
+ });
+ dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close()});
+})();
+</script>
+</figure>
+{% endif %}
+<div class="summary">
+<dl class="facts">
+<div><dt>Бренд</dt><dd><strong>{{item.brand}}</strong></dd></div>
+{% if 'identifier' in tabs %}
+<div class="factories"><dt>Завод и артикул</dt><dd>
+{% for factory in factories %}
+<div class="joined"><a href="{{url_for('factories',org_id=factory.operator_id)}}">{{factory.company}}</a>{% if factory.site!=factory.company %}<span>{{factory.site}}</span>{% endif %}
+{% if factory.code %}<b>{{factory.code}}</b>{% else %}<small>Артикул не указан</small>{% endif %}</div>
+{% else %}<small>{{'Справочник недоступен' if source_state=='offline' else 'Нет подтверждённых данных'}}</small>{% endfor %}
+</dd></div>
+{% if numbers.identifier %}
+<div class="identifier"><dt><a href="{{urls.identifier}}">Коды из заказа</a></dt><dd>
+{% for (brand,status,confirmed,relation),entries in number_groups.identifier.items() %}
+<div class="num-set"><span>{{brand}}</span>
+{% for row in entries %}<a class="{{'hit' if row.matched}}" href="{{url_for('catalog',q=row.value)}}">{{row.value}}</a>{% endfor %}
+{% if review %}<span class="badge {{'warn' if not confirmed}}">{{status}}</span>{% endif %}</div>
+{% endfor %}</dd></div>
+{% endif %}{% endif %}
+{% for relation,links in assembly|groupby('relation') %}
+<div class="assembly"><dt>{{relation}}</dt><dd>
+{% for link in links %}<div class="joined"><a href="{{url_for('card',key=link.public_id,**catalog_query)}}">GS {{link.code}}</a>
+<small>{{link.name or link.category}}</small></div>{% endfor %}</dd></div>
+{% endfor %}
+{% if position %}{{characteristic(position)}}{% endif %}
+{{application_rows(application[:3])}}
+{% if item.card_comment or editable %}<div class="comment"><dt>Комментарий GS</dt><dd>{% if item.card_comment %}{{item.card_comment}}{% else %}<a href="{{urls.edit}}#comment">Добавить</a>{% endif %}</dd></div>{% endif %}
+</dl>
+{% if application|length>3 %}<details class="application-extra"><summary>Ещё сведения о применении · {{application|length-3}}</summary>
+<dl class="facts">{{application_rows(application[3:])}}</dl></details>{% endif %}
+<div class="specs">
+<div class="strip"><h2>Технические характеристики</h2>{% if can_specs %}<a href="{{urls.specs}}">Изменить</a>{% endif %}</div>
+{% if technical %}<dl class="facts">{% for field in technical %}{{characteristic(field)}}{% endfor %}</dl>
+{% else %}<span class="empty">{{'Других данных нет.' if position and (position.value or position.observations) else 'Нет подтверждённых значений.'}}</span>{% endif %}
+</div>
+</div>
+</div>
+{% if 'vehicles' in tabs or 'oe' in number_groups %}
+<div class="reference-grid">
+{% if 'vehicles' in tabs %}
+<div class="refs fit" data-filter>
+<div class="strip"><h2><a href="{{urls.vehicles}}">Применяемость{% if car_source %}<span>{{car_source}}</span>{% endif %}</a></h2>
+{% if cars %}<input type="search" class="local-search" placeholder="Модель, год" aria-label="Поиск по модели, двигателю или году">{% endif %}</div>
+{% include 'article_vehicles.html' %}
+</div>
+{% endif %}
+{% if 'oe' in number_groups %}{{number_box('oe',number_groups.oe)}}{% endif %}
+{% if 'aftermarket' in number_groups %}{{number_box('aftermarket',number_groups.aftermarket)}}{% endif %}
+</div>{% endif %}
+</div>

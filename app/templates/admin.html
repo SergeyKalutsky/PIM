@@ -1,0 +1,129 @@
+{% if not g.pim_fragment %}<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+{% set titles={'factories':'Заводы','crosses':'Управление данными','exchange':'Обмен данными','history':'История изменений','users':'Сотрудники','edit':'Права сотрудника','rename':'Имя сотрудника','roles':'Роли','audit':'Журнал доступа','login':'Вход в PIM','password':'Смена пароля','new':'Новый сотрудник','home':'Мой доступ','catalog':'Каталог GS','card':'Карточка артикула','error':'Запрос не выполнен'} %}
+<title>{{titles[view]}} · GS PIM</title>
+<link rel="icon" href="/static/favicon.ico" type="image/x-icon">
+{% if g.pim_scope %}
+<meta name="htmx-config" content='{"allowEval":false,"allowScriptTags":false,"historyEnabled":false,"historyCacheSize":0,"includeIndicatorStyles":false,"selfRequestsOnly":true,"timeout":30000}'>
+<script nonce="{{g.script_nonce}}">window.pimPage=new AbortController();window.pimPageSignal=window.pimPage.signal;</script>
+{% for asset in ('htmx-2.0.11.min.js','navigation.js','alpine-csp-3.17.6.min.js') %}
+<script nonce="{{g.script_nonce}}" defer src="{{url_for('pim_script',asset=asset)}}"></script>
+{% endfor %}
+{% endif %}
+<style>
+:root{--gs-blue:#00679e;--gs-red:#d83124;--gs-dark:#0c304d;--gs-hover:#00517e;--gs-light:#e4f2fb}
+.pim-mark{display:inline-flex;align-items:center;gap:10px;color:var(--gs-blue);font:800 23px/1 system-ui,sans-serif;letter-spacing:.045em}
+.pim-mark img{display:block;flex:none;background:white;border-radius:8px}
+.pim-mark strong{font-weight:inherit}
+.login-panel{border-top:4px solid var(--gs-blue);box-shadow:0 12px 35px #0c304d0e}
+.login-panel .pim-mark{margin-bottom:20px;font-size:30px}
+.login-panel .pim-mark strong{padding-left:12px;border-left:3px solid var(--gs-red)}
+*{box-sizing:border-box}body{margin:0;background:#f2f5f6;color:#183541;font:15px/1.5 system-ui,sans-serif}
+.line,.row,.links{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+main{max-width:1180px;margin:auto;padding:16px 4%}
+main{padding-top:32px;padding-bottom:80px}h1,h2,p{margin:0 0 14px}h1{font-size:clamp(25px,4vw,34px);letter-spacing:-.7px}h2{font-size:19px}
+a{color:var(--gs-blue);text-decoration:none;font-weight:600}a:hover{text-decoration:underline}
+section,details,.notice{background:white;border:1px solid #d5e0e4;border-radius:12px;padding:22px;margin-bottom:16px;min-width:0}
+summary{cursor:pointer;font-weight:650;font-size:17px}details[open] summary{margin-bottom:14px}
+small,.muted{color:#56707b;font-size:14px}.right{margin-left:auto}.line{justify-content:space-between;margin-bottom:14px}.line h1,.line h2{margin:0}
+button,.btn{font:600 14px system-ui;cursor:pointer;background:var(--gs-blue);color:white;border:0;border-radius:8px;display:inline-block;padding:12px 18px}
+button:hover,.btn:hover{background:var(--gs-hover);text-decoration:none}.danger{background:#9e3737}
+label{display:block;font-weight:550}input,select{color:inherit;font:inherit;background:white;border:1px solid #bccfd5;padding:10px;border-radius:7px;min-width:0;max-width:100%}
+label input:not([type=checkbox]),label select{display:block;margin:6px 0 16px;width:100%}input[type=checkbox]{width:19px;height:19px;accent-color:var(--gs-blue);vertical-align:middle}
+.grid{display:grid;grid-template-columns:255px minmax(0,1fr);gap:22px}.narrow{max-width:470px;margin:5vh auto}.narrow button{width:100%}
+.row,.grant-option{border-top:1px solid #ebeff1;padding:12px 0}.row>:first-child{flex:1;min-width:130px}
+.grant-option{display:grid;grid-template-columns:19px minmax(0,1fr);align-items:start;gap:12px;cursor:pointer}
+.grant-option input{margin:2px 0 0;padding:0}.grant-option:hover{color:var(--gs-blue);background:#f3f8fc}
+.badge,.notice{background:#dff5ee;color:#116457}.badge{display:inline-block;border-radius:20px;padding:4px 10px;font-size:13px;font-weight:600}
+.off{background:#eef1f4;color:#596e77}.warn{background:#fff1da;color:#815316}.error{background:#feeceb;color:#8f2f2f}
+.scroll{overflow:auto}table{width:100%;border-collapse:collapse;text-align:left}td,th{padding:14px 10px;border-bottom:1px solid #e3eaec}th{font-size:13px;color:#57717c}td{overflow-wrap:anywhere}tr:last-child td{border:0}
+.sidebar a{display:block;padding:10px;border-radius:7px;overflow-wrap:anywhere}.sidebar a.current{background:var(--gs-light)}
+.save{position:sticky;bottom:8px;box-shadow:0 5px 22px #0c304d1a;padding:14px}.save .line{margin:0}
+@media(max-width:740px){.grid{grid-template-columns:1fr;gap:0}section,details{padding:15px}.row select{width:100%}td,th{padding:10px 6px}table{min-width:560px}main{padding-top:20px}}
+</style></head>{% endif %}
+{% macro token(rev=None) %}<input type="hidden" name="csrf" value="{{csrf}}">{% if rev %}<input type="hidden" name="rev" value="{{rev}}">{% endif %}{% endmacro %}
+{% macro temp() %}<label>Временный пароль<input type="password" name="temporary" required minlength="14" maxlength="128" autocomplete="new-password"></label><p class="muted">От 14 до 128 символов. Передайте сотруднику по закрытому каналу.</p>{% endmacro %}
+{% set allowed=g.allowed or [] %}
+{% set signed_in=g.user and view!='login' %}
+{% if not g.pim_fragment %}<body class="{{'workspace' if signed_in}}" hx-history="false">
+{% if workspace %}<style>body.workspace{display:block}main{margin:0;max-width:none;padding:0}.notice{padding:7px 12px;margin:0;font-size:13px;border-radius:0}</style>
+{% elif signed_in %}{% include 'navigation.html' %}{% endif %}
+{% endif %}
+<main{% if g.pim_scope %} data-pim-scope="{{g.pim_scope}}" data-pim-view="{{view}}"{% endif %}>
+{% if not workspace and view!='card' %}{% include 'breadcrumbs.html' %}{% endif %}
+{% for msg in get_flashed_messages() %}<div class="notice">{{msg}}</div>{% endfor %}
+{% if message %}<div class="notice error">{{message}}</div>{% endif %}
+{% if view=='error' %}<a href="/">← На главную</a>
+{% elif view in ['login','password','new'] %}
+<section class="narrow{{' login-panel' if view=='login'}}">
+{% if view=='login' %}<div class="pim-mark"><img src="/static/favicon.ico" alt="GS" width="48" height="48"><strong>PIM</strong></div>
+{% else %}<small>GS / Управление доступом</small>{% endif %}<h1>{{titles[view]}}</h1>
+<form method="post">{{token()}}
+{% if view=='new' %}
+<label>Имя и фамилия<input name="name" required maxlength="80"></label>
+<label>Логин<input name="login" required minlength="3" maxlength="48" autocomplete="off"></label>
+<p class="muted">Латинские буквы, цифры, точка, дефис или подчёркивание.</p>
+{{temp()}}<p>Права назначаются отдельно после создания.</p><button>Создать сотрудника</button>
+{% elif view=='login' %}
+<label>Логин<input name="login" required autocomplete="username" autofocus></label>
+<label>Пароль<input type="password" name="password" required autocomplete="current-password"></label><button>Войти</button>
+{% else %}
+<p>После смены пароля войдите снова. Используйте от 14 до 128 символов.</p>
+<label>Текущий или временный пароль<input name="password" type="password" required autocomplete="current-password"></label>
+<label>Новый пароль<input name="new" type="password" required minlength="14" maxlength="128" autocomplete="new-password"></label>
+<label>Повторите пароль<input name="repeat" type="password" required autocomplete="new-password"></label><button>Сменить пароль</button>
+{% endif %}</form></section>
+{% elif view in ['home','users'] %}
+<div class="line"><h1>{{titles[view]}}</h1>{% if view=='users' and 'users.create' in allowed %}<a class="btn" href="/new">＋ Новый сотрудник</a>{% endif %}</div>
+{% if view=='users' %}
+<section class="scroll"><div class="line"><h2>Учётные записи · {{people|length}}</h2><span class="badge">{{people|selectattr('active')|list|length}} с открытым доступом</span></div>
+<table><thead><tr><th>Сотрудник</th><th>Роль</th><th>Состояние</th><th>Управление</th></tr></thead>
+<tbody>{% for u in people %}<tr><td><strong>{{u.name}}</strong><br><small>{{u.login}}</small></td>
+<td>{{'Владелец' if u.owner else u.title or 'Без роли'}}</td><td><span class="badge {{'off' if not u.active else 'warn' if u.reset}}">{{'Заблокирован' if not u.active else 'Смена пароля' if u.reset else 'Активен'}}</span></td>
+<td>{% if not u.owner and 'users.edit' in allowed %}<a href="/user/{{u.id}}">{{'Настроить права' if g.user.owner else 'Изменить имя'}} →</a>{% else %}—{% endif %}</td></tr>{% endfor %}</tbody></table></section>
+{% else %}<section><h2>{{g.user.name}}</h2><p>{{g.user.title or 'Без роли'}} · {{allowed|length}} назначенных прав</p>
+{% if 'catalog.read' in allowed and not g.categories %}<p>Для просмотра каталога владелец должен открыть хотя бы одну категорию.</p>{% endif %}
+{% if not allowed %}Пока нет доступных разделов. Обратитесь к владельцу PIM.{% endif %}
+{% if 'catalog.read' in allowed and g.categories %}<a href="/catalog">Каталог GS →</a>{% endif %}</section>{% endif %}
+{% if 'page.profiles' in allowed or 'page.materials' in allowed or 'page.seal-search' in allowed %}
+<section><h2>Справочники</h2><div class="links">{% for k,v in pages.items() if 'page.'+k in allowed %}<a href="/{{k}}.html">{{v}} ↗</a>{% endfor %}</div></section>{% endif %}
+{% elif view in ['roles','edit','rename'] %}
+{% set isrole=view=='roles' %}
+<div class="line"><h1>{{titles[view]}}</h1>{% if isrole %}<a class="btn" href="/roles">＋ Новая роль</a>{% else %}<a href="/users">Все сотрудники →</a>{% endif %}</div>
+<div class="grid"><aside>
+{% if isrole %}<section class="sidebar"><h2>Все роли</h2>{% for r in roles %}<a href="/roles/{{r.id}}" class="{{'current' if role and r.id==role.id}}">{{r.title}} · {{r.members}}</a>{% endfor %}</section>
+{% else %}<section><h2>{{person.login}}</h2><form method="post">{{token(person.rev)}}<label>Имя и фамилия<input name="name" value="{{person.name}}" required maxlength="80"></label><button name="action" value="name">Сохранить имя</button></form></section>
+{% if view=='edit' %}
+<section><p>{{'Доступ открыт' if person.active else 'Доступ закрыт'}}</p><form method="post">{{token(person.rev)}}<button class="{{'danger' if person.active}}" name="action" value="toggle">{{'Заблокировать' if person.active else 'Разблокировать'}}</button></form></section>
+<details><summary>Сброс пароля</summary><form method="post">{{token(person.rev)}}{{temp()}}<button name="action" value="reset">Выдать пароль</button></form></details>
+{% endif %}{% endif %}</aside>
+{% if view!='rename' %}<form method="post"><section>
+{% if isrole %}{{token(role.rev if role else none)}}<label>Название роли<input required name="title" value="{{role.title if role else ''}}" maxlength="80" placeholder="Например, инженер по качеству"></label>
+<p class="muted">Изменения затронут всех сотрудников с этой ролью и завершат их сеансы. Индивидуальные исключения сохранятся.</p>
+{% else %}{{token(person.rev)}}<h2>{{person.name}}</h2>
+<label>Базовая роль<select name="role"><option value="">Без роли</option>{% for r in roles %}<option value="{{r.id}}" {{'selected' if person.role==r.id}}>{{r.title}}</option>{% endfor %}</select></label>
+<p>Индивидуальные решения важнее роли. Метки показывают сохранённые права. После смены роли сохраните настройки, чтобы обновить метки.</p>
+<small>Назначено прав · {{actual|length}} из {{rights|length}}. Блокировка закрывает весь доступ.</small>
+{% endif %}</section>
+{% for group,items in groups.items() %}
+<details {{'open' if group not in planned}}><summary>{{group}} {% if group in planned %}<span class="badge off">В планах</span>{% endif %}</summary>
+{% if group=='Каталог GS' %}<p class="muted">Для доступа нужны просмотр и хотя бы одна категория. Поиск по автомобилю и API учитывают доступные категории.</p>{% elif group=='Номера OE и кроссы' %}<p class="muted">Нужны просмотр артикулов, доступ к категории и просмотр OE и кроссов. Новые кроссы создают в разделе «Управление данными». Подтверждение и отклонение назначаются отдельно.</p>{% elif group=='Администрирование' %}<p class="muted">Разрешите вход в панель и выберите нужные действия. Для изменения имён нужен просмотр списка. Только владелец назначает права, управляет ролями, блокирует сотрудников и сбрасывает пароли.</p>{% elif group in planned %}<p class="muted">Настройки сохраняются для будущего модуля. Операции ещё не подключены.</p>{% endif %}
+{% if group=='Карточки GS' %}<p class="muted">История доступна по разрешённым категориям при включённом просмотре артикулов. Доступ к администрированию для этого не нужен.</p>{% endif %}
+{% for key,label in items.items() %}
+{% if isrole %}<label class="grant-option"><input type="checkbox" name="grant" value="{{key}}" {{'checked' if key in base}}><span>{{label}}</span></label>
+{% else %}<div class="row"><label for="{{key}}">{{label}}</label><span class="badge {{'off' if key not in actual}}">{{'Разрешено' if key in actual else 'Нет доступа'}}</span>
+<select name="{{key}}" id="{{key}}"><option value="inherit">По роли · {{'да' if key in base else 'нет'}}</option><option value="allow" {{'selected' if overrides.get(key)=='allow'}}>Разрешить</option><option value="deny" {{'selected' if overrides.get(key)=='deny'}}>Запретить</option></select></div>{% endif %}
+{% endfor %}</details>{% endfor %}
+<section class="save"><div class="line"><small>Права из разделов «В планах» пока не действуют.</small><button name="action" value="access">{{'Сохранить роль' if isrole else 'Сохранить права'}}</button></div></section></form>{% endif %}</div>
+{% elif view=='history' %}{% include 'history.html' %}
+{% elif view=='audit' %}<h1>Журнал доступа</h1><p>Последние 200 событий · время UTC</p><section>
+{% for e in events %}<div class="row"><div><strong>{{e.event}}</strong> · {{e.target}}<br><small>{{e.detail or ''}}</small></div><div>{{e.actor}}<br><small>{{e.stamp}}</small></div></div>{% endfor %}</section>
+{% elif view=='crosses' %}{% include 'crosses.html' %}
+{% elif view=='exchange' %}{% include 'exchange.html' %}
+{% elif view=='factories' %}{% include 'factory_catalog.html' if book_catalog else 'factories.html' %}
+{% elif view=='catalog' %}{% include 'catalogue.html' %}
+{% elif view=='card' %}{% include 'article_card.html' %}
+{% endif %}</main>
+{% if not g.pim_fragment %}
+{% if dev_revision is defined %}{% include 'dev_reload.html' %}{% endif %}
+</body></html>{% endif %}

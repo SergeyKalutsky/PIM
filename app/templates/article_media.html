@@ -1,0 +1,54 @@
+{% if tab == 'photos' %}
+<section data-media="photos">
+  <h2>Фото завода</h2>
+  <p class="muted" data-no-factory-photo>Для артикула {{item.code}} нет доступных фотографий с подтверждённой привязкой к заводу.</p>
+  {% if photo %}
+  <style>
+    [data-media="photos"] .picture{display:grid;justify-items:center;gap:12px;background:white;color:var(--gs-blue);cursor:zoom-in;width:100%;margin-top:12px}
+    [data-supplier-photo]{max-width:100%;max-height:36vh}
+    [data-media="photos"] dialog{border:0;border-radius:12px;width:min(94vw,1150px);padding:16px}
+    [data-media="photos"] dialog::backdrop{background:#10232dc9}
+    [data-media="photos"] dialog img{display:block;width:100%;height:72vh;object-fit:contain}
+  </style>
+  <figure style="margin:20px 0 0">
+    <figcaption><strong>Фото поставщика</strong> · для справки</figcaption>
+    <button class="picture" type="button" aria-label="Увеличить фото {{item.code}}" aria-haspopup="dialog">
+      <img data-supplier-photo src="{{photo}}" alt="{{item.code}} · справочное фото поставщика">
+      Увеличить фото
+    </button>
+    <dialog aria-label="Фото поставщика">
+      <div class="line"><strong>{{item.code}} · Фото поставщика</strong>
+        <form method="dialog"><button>Закрыть</button></form>
+      </div>
+    </dialog>
+  </figure>
+  <script nonce="{{g.script_nonce}}">
+    (() => {
+      const section = document.querySelector('[data-media="photos"]');
+      const dialog = section.querySelector('dialog');
+      section.querySelector('.picture').addEventListener('click', () => {
+        if (!dialog.querySelector('img')) {
+          const image = section.querySelector('[data-supplier-photo]').cloneNode();
+          image.removeAttribute('data-supplier-photo');
+          dialog.append(image);
+        }
+        dialog.showModal();
+      });
+      dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+    })();
+  </script>
+  {% endif %}
+</section>
+{% elif tab == 'drawings' %}
+<section data-media="drawings">
+  <h2>Чертежи</h2>
+  {% for drawing in drawings %}
+  <div class="ref">
+    <strong>{{drawing.number}}</strong>
+    <span>Редакция {{drawing.version}}</span>
+  </div>
+  {% else %}
+  <p class="muted" data-no-drawings>Для артикула {{item.code}} пока нет утверждённых чертежей, доступных в каталоге.</p>
+  {% endfor %}
+</section>
+{% endif %}

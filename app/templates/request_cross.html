@@ -1,0 +1,55 @@
+<style>
+.part .task-dialog{width:min(475px,94vw);max-height:90dvh;padding:18px;border:0;border-radius:10px;color:inherit}
+.part .task-dialog::backdrop{background:#102f3ba0}
+.part .task-dialog .dismiss{font-size:20px;padding:2px 8px;background:#edf2f4;color:#365661}
+.task-dialog fieldset{margin:0;padding:0;border:0;min-width:0}
+.task-dialog label{font-size:14px}
+.task-dialog textarea{display:block;width:100%;margin:5px 0 12px;border:1px solid #bccfd5;padding:9px;font:inherit;font-weight:400;border-radius:7px;resize:vertical}
+.task-dialog .recent{border:0;border-top:1px solid #e3eaec;border-radius:0;margin:16px 0 0;padding:10px 0 0;font-size:13px}
+.task-dialog summary{font-size:13px}
+.task-dialog .recent div{margin-top:5px}
+</style>
+<button type="button" class="card-tool request-task" aria-label="Создать задачу" aria-haspopup="dialog">
+{{tool_icon('M8 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3 M8 3h7v4H8z M8 14h7m-3.5-3.5v7')}}</button>
+<dialog class="task-dialog" aria-labelledby="task-title">
+<div class="line"><h2 id="task-title">Задача по кроссам · {{item.code}}</h2>
+<button class="dismiss" type="button" aria-label="Закрыть">×</button></div>
+<form method="post">{{token(item.rev)}}
+<label>Что проверить<select name="kind">
+<option value="add">Добавить аналог</option>
+{% if task_targets %}<option value="remove">Убрать неверный аналог</option>{% endif %}
+</select></label>
+<fieldset data-kind="add">
+<label>Бренд аналога<input name="brand" required maxlength="100" placeholder="Например, Arnott"></label>
+<label>Номер аналога<input name="number" required maxlength="100" autocomplete="off"></label>
+</fieldset>
+{% if task_targets %}
+<fieldset data-kind="remove" hidden disabled>
+<label>Подтверждённый аналог<select name="target" required>
+<option value="">Выберите марку и номер</option>
+{% for row in task_targets %}<option value="{{row.id}}:{{row.rev}}">{{row.brand or 'Без марки'}} · {{row.value}}</option>{% endfor %}
+</select></label>
+</fieldset>
+{% endif %}
+<label>Комментарий<textarea name="comment" rows="3" maxlength="1000" placeholder="Где нашли номер или в чём ошибка"></textarea></label>
+<p class="muted">Специалист проверит обращение. До проверки данные в каталоге сохранятся.</p>
+<button name="action" value="request_cross">Отправить задачу</button>
+</form>
+{% if my_tasks %}<details class="recent"><summary>Мои последние задачи по артикулу</summary>
+{% for t in my_tasks %}<div>№ {{t.id}} · {{'Добавить' if t.kind=='add' else 'Убрать'}} {{t.label}} {{t.value}} · {{'Закрыта' if t.closed_at else 'Открыта'}}</div>{% endfor %}
+</details>{% endif %}
+</dialog>
+<script nonce="{{g.script_nonce}}">
+(() => {
+ const dialog=document.querySelector('.task-dialog');
+ const kind=dialog.querySelector('[name=kind]');
+ function toggle(){
+   for(const fields of dialog.querySelectorAll('fieldset')) {
+     fields.disabled=fields.hidden=fields.dataset.kind!==kind.value;
+   }
+ }
+ kind.addEventListener('change',toggle);
+ document.querySelector('.request-task').addEventListener('click',()=>{toggle();dialog.showModal()});
+ dialog.querySelector('.dismiss').addEventListener('click',()=>dialog.close());
+})();
+</script>

@@ -1,0 +1,127 @@
+{% from 'number_fields.html' import number_fields %}
+{% macro identity(row=none) -%}
+{{token(selected.rev)}}<input type="hidden" name="article" value="{{selected.public_id}}">
+{% if row %}<input type="hidden" name="number_id" value="{{row.id}}"><input type="hidden" name="number_rev" value="{{row.rev}}">{% endif %}
+{%- endmacro %}
+{% macro dialog_title(title) %}
+<div class="x-flex"><h2>{{title}} · {{selected.code}}</h2><button type="button" data-dismiss aria-label="Закрыть">×</button></div>
+{% endmacro %}
+<style>{% include 'cross_workspace.css' %}</style>
+<div class="xw">
+<header class="x-top x-flex">
+<a href="{{url_for('catalog',**catalog_query)}}" title="Вернуться в каталог" aria-label="Каталог GS"><b class="x-logo pim-mark"><img src="/static/favicon.ico" alt="GS" width="30" height="30"><strong>PIM</strong></b><span class="x-long"> Каталог</span></a>
+<button type="button" data-toggle-list aria-controls="x-list" aria-expanded="true" aria-label="Показать или скрыть артикулы" title="Показать или скрыть артикулы">☰<span class="x-long"> Артикулы</span></button>
+<form class="x-flex" method="get" action="{{url_for('cross_workflow')}}" data-pim-nav>
+<input type="hidden" name="code" value="{{selected.code}}"><input type="hidden" name="panel" value="{{panel}}">
+{% if g.job %}<input type="hidden" name="job" value="{{g.job.id}}">{% endif %}
+{% for key,value in catalog_query.items() %}<input type="hidden" name="{{key}}" value="{{value}}">{% endfor %}
+<input type="search" name="find" id="cross-search-query" aria-label="Поиск по списку" placeholder="GS, OE, аналог{% if 'procurement.suppliers' in allowed %}, поставщик{% endif %}{% if 'vehicle.read' in allowed %}, авто{% endif %}…" value="{{ws_filters.find|default('')}}" maxlength="100">
+<button name="locate" value="1">Найти</button>
+{% set filter_count=(ws_filters|length)-(1 if ws_filters.get('find') else 0)-(1 if g.job else 0) %}
+<button type="button" class="x-filter-toggle" aria-expanded="false" aria-controls="x-filters">Фильтры{% if filter_count %} · {{filter_count}}{% endif %}</button>
+<div id="x-filters">
+{% for name,title,options in [('wg','Все группы',ws_groups),('gap','Все связи',gaps),('checked','Все артикулы',{'1':'Проверенные','0':'Непроверенные'})] %}
+<select name="{{name}}" aria-label="{{title}}"><option value="">{{title}}</option>
+{% for key,label in options.items() %}<option value="{{key}}" {{'selected' if ws_filters.get(name)==key}}>{{label}}</option>{% endfor %}
+</select>
+{% endfor %}
+</div>
+<a href="{{url_for('cross_workflow',code=selected.code,panel=panel,job=g.job.id if g.job else none,**catalog_query)}}" data-pim-nav>Сбросить</a>
+</form>
+<a href="{{url_for('cross_workflow')}}" aria-label="Управление данными">К заданиям</a>
+{% if g.task_count is defined and g.task_count is not none %}<a href="{{url_for('cross_tasks')}}">Задачи · {{g.task_count}}</a>{% endif %}
+{% if queue and not g.job %}<a href="{{url_for('cross_workflow',pick='current',**catalog_query)}}" aria-label="Рабочий список · {{queue|length}}"><span class="x-long">Рабочий список</span><span class="x-short">Список</span> · {{queue|length}}</a>{% endif %}
+</header>
+{% include 'workspace_tasks.html' %}
+<div class="x-body">
+<aside id="x-list" class="x-rail">
+<div class="x-rail-head">
+{% if g.job %}<strong>№ {{g.job.id}} · {{g.job.title}}</strong><br>{% endif %}
+<strong>Артикулы</strong> · {{rows|length}} / {{total}}
+<small>Проверено · {{rows|selectattr('checked')|list|length}}</small>
+<label class="x-unchecked"><input type="checkbox" data-unchecked {{'checked' if ws_filters.get('checked')=='0'}}> Только непроверенные</label>
+</div>
+<nav aria-label="Артикулы для проверки" data-pim-nav>
+{% for a in rows %}
+<a href="{{ws_link(a.code)}}" {{'aria-current=page' if a.public_id==selected.public_id}}>
+<div class="x-flex"><strong>{{a.code}}</strong>{% if a.checked %}<b title="Проверено">✓</b>{% endif %}
+<small class="x-stats">Аналоги {{a.counts.aftermarket}} · OE {{a.counts.oe}}</small></div>
+<span class="x-subject" title="{{a.name or a.order.subject or a.category}}">{{a.name or a.order.subject or a.category}}</span>
+{% set location=a.order.place or (a.category if a.name or a.order.subject else '') %}
+<small>{{location}}{% if a.counts.pending %}{{' · ' if location}}<b title="Ждут проверки">{{a.counts.pending}} на проверку</b>{% endif %}</small>
+</a>
+{% else %}<p class="x-info">По фильтрам артикулов нет.</p>{% endfor %}
+</nav></aside>
+<div class="x-main">
+{% include 'breadcrumbs.html' %}
+{% if partial or source_state=='offline' %}<p class="x-info">Часть справочных данных временно недоступна.</p>{% endif %}
+{% if position is none %}<p class="x-info">Открытая карточка не входит в отфильтрованный список.</p>{% endif %}
+<div class="x-head x-flex">
+{% if photo %}
+<button type="button" class="x-photo" data-open="x-photo" aria-label="Увеличить фото поставщика"><img src="{{photo}}" alt="{{selected.code}}"><small>Фото поставщика</small></button>
+<dialog id="x-photo" class="x-large">{{dialog_title('Фото поставщика')}}</dialog>
+{% endif %}
+<div class="x-identity">
+<small>{{selected.category}}{% if selected.order_row and 'procurement.suppliers' in allowed %} · Строка заказа {{selected.order_row}}{% endif %}</small>
+<div class="x-flex">
+<h1><a href="{{url_for('card',key=selected.public_id,**card_context)}}">{{selected.code}}</a></h1>
+<span class="badge off">GS</span>
+<form method="post" action="{{ws_link()}}">{{identity()}}<input type="hidden" name="action" value="checked">
+<button class="x-quiet" name="checked" value="{{0 if progress.checked else 1}}" aria-pressed="{{'true' if progress.checked else 'false'}}">{{'✓ Проверено' if progress.checked else 'Отметить проверенным'}}</button></form>
+<button class="x-quiet" type="button" data-open="x-notes">{{progress.notes|truncate(85) if progress.notes else '+ Заметка'}}</button>
+</div>
+{% if selected.name %}<strong>{{selected.name}}</strong>{% endif %}
+{% if order %}<div class="x-order"><small>По заказу · </small><strong>{{order.subject}}</strong> {{order.place}}</div>{% endif %}
+<div class="x-flex">
+{% for pair in assembly %}<a href="{{url_for('cross_workflow',code=pair.code,panel='assemblies',**catalog_query)}}">{{pair.relation}} · {{pair.code}}</a>{% endfor %}
+</div>
+<dialog id="x-notes">{{dialog_title('Заметка о проверке')}}
+<form method="post" action="{{ws_link()}}">{{identity()}}
+<label>Общая заметка по артикулу<textarea name="notes" rows="6" maxlength="1000">{{progress.notes|default('',true)}}</textarea></label>
+<p>Заметка видна всем редакторам кроссов с доступом к артикулу. Она общая для всех заданий.</p>
+<button class="x-primary" name="action" value="notes">Сохранить</button></form></dialog>
+<div class="x-flex x-orders">{% for row in numbers.get('identifier',[]) %}<span class="x-id" title="{{row.status}}">{{row.brand}} <b>{{row.value}}</b>{% if not row.confirmed %}<span class="x-pending" aria-label="{{row.status}}"> •</span>{% endif %}</span>{% endfor %}</div>
+</div>
+<div class="x-controls x-flex">
+<button type="button" data-copy>Скопировать сводку</button>
+<textarea hidden data-summary>GS {{selected.code}} · {{selected.name or selected.category}}
+{% for k in ('aftermarket','oe') %}{{panels[k]}}
+{% for n in numbers[k] %}{{n.brand}} {{n.value}} · {{n.status}}{{' · '~n.relation if n.relation else ''}}
+{% endfor %}{% endfor %}</textarea>
+{% if position is not none %}
+<div class="x-flex">
+{% if position>0 %}<a class="x-button" rel="prev" href="{{ws_link(rows[position-1].code)}}" aria-label="Предыдущий артикул" data-pim-nav>←</a>{% endif %}
+<small>{{position+1}} из {{rows|length}}</small>
+{% if position+1<rows|length %}<a class="x-button" rel="next" href="{{ws_link(rows[position+1].code)}}" aria-label="Следующий артикул" data-pim-nav>→</a>{% endif %}
+</div>{% endif %}
+</div>
+</div>
+<nav class="x-tabs" aria-label="Разделы подбора" data-pim-nav>
+{% for key,title in panels.items() %}<a href="{{ws_link(tab=key)}}" {{'aria-current=page' if panel==key}}>{{title}} <span>{{counts[key]}}</span></a>{% endfor %}
+</nav>
+{% if panel in ('aftermarket','oe') %}
+{% include 'cross_workspace_numbers.html' %}
+{% elif panel=='technical' %}
+<div class="x-tools x-flex">{% if 'article.spec' in allowed %}<a href="{{url_for('card',key=selected.public_id,tab='specs',**card_context)}}">Изменить характеристики</a>{% endif %}</div>
+<div class="x-table"><table><thead><tr><th>Характеристика</th><th>Значение GS</th><th>Данные источников</th></tr></thead><tbody>
+{% for field in specs %}<tr><td>{{field.name}}{% if field.required %}<small>Обязательно для выпуска</small>{% endif %}</td><td>{{field.value or '—'}}</td><td>
+{% for o in field.observations %}<div>{{o.value}} <small>{{o.status}}</small></div>{% else %}—{% endfor %}</td></tr>
+{% else %}<tr><td colspan="3">Нет характеристик.</td></tr>{% endfor %}
+</tbody></table></div>
+{% elif panel=='vehicles' %}
+{% for name,value in application %}<p><b>{{name}}</b> · {{value}}</p>{% endfor %}
+{% set tab='vehicles' %}<div class="part">{% include 'article_vehicles.html' %}{% include 'article_filter.html' %}</div>
+{% elif panel=='assemblies' %}
+<div class="x-table"><table><thead><tr><th>Связь</th><th>Артикул GS</th><th>Категория</th><th>Название</th></tr></thead><tbody>
+{% for pair in assembly %}<tr><td>{{pair.relation}}</td><td><a href="{{url_for('cross_workflow',code=pair.code,panel='assemblies',**catalog_query)}}">{{pair.code}}</a></td><td>{{pair.category}}</td><td>{{pair.name or '—'}}</td></tr>
+{% else %}<tr><td colspan="4">Нет доступных подтверждённых связей с узлами.</td></tr>{% endfor %}</tbody></table></div>
+{% elif panel=='photos' %}
+{% if photo %}<button type="button" data-show-photo data-open="x-photo">Увеличить фото поставщика</button>{% else %}<p>Доступных справочных фотографий нет.</p>{% endif %}
+{% elif panel=='sources' %}
+<div class="x-table"><table><thead><tr><th>Группа</th><th>Марка</th><th>Номер</th><th>Источник</th><th>Статус</th></tr></thead><tbody>
+{% for row,source in sources %}<tr><td>{{row.type}}</td><td>{{row.brand or '—'}}</td><td>{{row.value}}</td><td>{{source}}</td><td>{{row.status}}</td></tr>
+{% else %}<tr><td colspan="5">Нет доступных источников номеров.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endif %}
+</div></div></div>
+<script nonce="{{g.script_nonce}}">{% include 'cross_workspace.js' %}</script>

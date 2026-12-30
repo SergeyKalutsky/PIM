@@ -1,0 +1,33 @@
+<style>
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:0 12px}
+.filters label{font-size:14px}.event{overflow-wrap:anywhere;padding:16px 20px}
+.event summary{font-size:15px}.event small{font-weight:400}.event td{white-space:pre-wrap;vertical-align:top}
+.event table{table-layout:fixed}.event th:first-child{width:26%}.event .badge{margin-right:8px}
+</style>
+<div class="line"><h1>История изменений</h1><a href="/history">Сбросить фильтры</a></div>
+<p class="muted">Время указано в UTC. Откройте событие, чтобы сравнить значения полей. По номеру операции можно найти все связанные записи.</p>
+{% for name in missing %}<div class="notice warn">{{name}} · история недоступна. Часть событий не показана.</div>{% endfor %}
+<section>
+<form action="/history" method="get">
+<div class="filters">
+{% for key,label,items in [('area','Раздел',journal.SOURCES),('entity','Таблица',journal.TABLE_NAMES),('action','Действие',journal.ACTIONS)] %}
+<label>{{label}}<select name="{{key}}"><option value="">Все</option>{% for k,v in items|dictsort(by='value') %}<option value="{{k}}" {{'selected' if filters.get(key)==k}}>{{v}}</option>{% endfor %}</select></label>
+{% endfor %}
+{% for key,label,hint in [('actor','Автор','Логин или часть имени'),('key','Ключ записи','Номер, логин или код'),('field','Поле','Например, name'),('source','Источник','Например, build.py'),('batch','Номер операции','Все записи операции'),('start','С даты',''),('end','По дату','')] %}
+<label>{{label}}<input type="{{'date' if key in ['start','end'] else 'text'}}" name="{{key}}" value="{{filters.get(key,'')}}" placeholder="{{hint}}"></label>
+{% endfor %}
+</div><button>Найти изменения</button></form></section>
+{% for e in rows %}
+<details class="event">
+<summary><span class="badge {{'warn' if e.action=='DELETE' else 'off' if e.action=='UPDATE'}}">{{journal.ACTIONS[e.action]}}</span>
+{{journal.TABLE_NAMES.get(e.entity,e.entity)}} · {{e.record_key.values()|join(' / ')}} · {{e.actor}}
+<br><small>{{e.stamp|replace('T',' ')|replace('Z','')}} UTC · {{journal.SOURCES[e.area]}} · {{e.source}} · № {{e.id}}</small></summary>
+<p><a href="{{url_for('changes',batch=e.batch)}}">Операция {{e.batch}} →</a></p>
+<div class="scroll"><table><thead><tr><th>Поле</th><th>Было</th><th>Стало</th></tr></thead><tbody>
+{% for key,pair in e.changes.items() %}
+<tr><td>{{journal.FIELDS.get(key,'Поле')}}<br><small>{{key}}</small></td>
+{% for val in pair %}<td>{% if (loop.first and e.action=='INSERT') or (loop.last and e.action=='DELETE') %}—{% else %}{{format_value(key,val)}}{% endif %}</td>{% endfor %}</tr>
+{% else %}<tr><td colspan="3">Запись выполнена без изменения значений.</td></tr>{% endfor %}
+</tbody></table></div></details>
+{% else %}<section>По этим условиям событий нет.</section>{% endfor %}
+{% if more %}<a class="btn" href="/history?{{more}}">Более ранние события →</a>{% endif %}

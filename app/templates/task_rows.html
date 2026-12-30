@@ -1,0 +1,34 @@
+<style>
+.task-rows{overflow-wrap:anywhere;font-size:14px;color:#183541}
+.task-rows .task-item{display:grid;grid-template-columns:1fr 1.55fr 2fr 1fr;align-items:start;gap:12px;padding:12px 0;border-top:1px solid #e3eaec}
+.task-rows .task-item small{display:block;font-size:12px;margin:3px 0;color:#526c77}
+.task-rows .task-text{white-space:pre-line}
+.task-rows .task-item details{padding:0;margin:0;border:none;background:none}
+.task-rows .task-item summary{font-size:13px;color:var(--gs-blue)}
+.task-rows .task-item textarea{display:block;padding:7px;width:100%;font:inherit;border:1px solid #bccfd5;border-radius:6px;resize:vertical;margin:5px 0}
+.task-rows .task-item button{padding:7px 10px}
+@media(max-width:850px){.task-rows .task-item{grid-template-columns:1fr 1fr}}
+</style>
+<div class="task-rows">
+{% for t in tasks %}
+<div class="task-item" id="task-{{t.id}}">
+{% set can_open=not t.closed_at and not t.changed and t.lifecycle=='draft' %}
+{% set work_url=url_for('cross_workflow',code=t.code,task=t.id,panel='aftermarket') if can_open else url_for('card',key=t.public_id) %}
+<div><a href="{{work_url}}">{{t.code}}</a> · № {{t.id}}
+<small>{{t.created_by}} · {{t.created_at.strftime('%d.%m.%Y %H:%M')}} UTC</small></div>
+<div><strong>{{'Добавить' if t.kind=='add' else 'Убрать'}} · {{t.label}} {{t.value}}</strong>
+{% if not t.closed_at %}
+{% if t.lifecycle!='draft' %}<small>Карточка в архиве</small>
+{% elif t.changed %}<small>Связь изменилась после обращения</small>
+{% else %}<br><a class="open-task" href="{{work_url}}">К подбору →</a>{% endif %}
+{% endif %}</div>
+<div class="task-text">{{t.comment or 'Без комментария'}}</div>
+<div>{% if t.closed_at %}<strong>Закрыта</strong><small>{{t.closed_by}} · {{t.closed_at.strftime('%d.%m.%Y %H:%M')}} UTC</small><span class="task-text">{{t.result or ''}}</span>
+{% else %}<details><summary>Закрыть задачу</summary>
+<form method="post" action="{{url_for('close_task',task_id=t.id)}}">{{token()}}
+<label>Результат<textarea name="result" rows="2" maxlength="1000"></textarea></label>
+<small>Закрытие задачи не меняет связь.</small><button>Закрыть</button></form></details>
+{% endif %}</div>
+</div>
+{% endfor %}
+</div>

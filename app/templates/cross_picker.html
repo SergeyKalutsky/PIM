@@ -1,0 +1,143 @@
+{% set with_orders='procurement.suppliers' in allowed and not unavailable %}
+<style>
+.pick-sources{display:grid;grid-template-columns:1.55fr 1fr;gap:16px}
+.pick-sources h2{display:flex;align-items:center;gap:9px;font-size:17px}
+.pick-sources h2 svg{color:var(--gs-blue)}
+.pick-sources form{display:flex;flex-direction:column;height:100%}
+.pick-sources .actions{margin-top:auto}
+.pick-filters{display:flex;flex-wrap:wrap;gap:0 12px}
+.pick-filters label{flex:1 1 152px;min-width:0;font-size:14px}
+.pick-filters select{font-weight:450}
+.pick-file input{font-size:14px;border:0;padding:0;width:100%;margin-bottom:15px}
+.pick-file input::file-selector-button{border:1px solid #aac9e0;border-radius:7px;background:#eff7fe;color:var(--gs-blue);padding:10px 12px;cursor:pointer;margin-right:10px;font-weight:600}
+.pick-file .muted{font-size:13px}
+.pick-list .filter{width:min(315px,100%);font-size:14px}
+.pick-list .count{font-variant-numeric:tabular-nums}
+.pick-list .toolbar{margin:0;padding:12px 0}
+.pick-list .check{display:flex;align-items:center;gap:10px;cursor:pointer}
+.pick-list input[type=checkbox]{flex-shrink:0;margin:0;cursor:pointer}
+.pick-rows{max-height:clamp(285px,48vh,600px);overflow:auto;border-block:1px solid #dfe8eb}
+.pick-entry{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1.3fr) minmax(0,.8fr) auto;align-items:center;gap:14px;padding:12px 6px;font-size:14px}
+.pick-entry:nth-child(n+2){border-top:1px solid #e6edef}
+.pick-entry.no-orders{grid-template-columns:minmax(0,1.4fr) minmax(0,.8fr) auto}
+.pick-entry:hover{background:#f5f9fe}.pick-entry:has(:checked){background:var(--gs-light)}
+.pick-entry[hidden]{display:none}
+.pick-entry small{display:block;font-weight:430;font-size:13px}
+.pick-entry .stats{color:#4b6873;font-size:13px}
+.pick-list .bottom{margin:14px 0 0}
+.pick-list .selection-actions{margin-left:auto}
+.pick-summary{font-size:14px;margin:0 0 14px}
+.pick-summary details{margin:6px 0 0;padding:0;background:transparent;border:0}
+.pick-summary summary{font-size:14px;color:#86511b}
+.pick-summary p{margin:6px 0 0;max-height:140px;overflow:auto}
+@media(max-width:850px){.pick-sources{grid-template-columns:1fr;gap:0}.pick-file form{height:auto}.pick-entry,.pick-entry.no-orders{grid-template-columns:minmax(0,1fr) auto;gap:6px 10px}.pick-entry .linked,.pick-entry .stats{grid-column:1/-1;padding-left:29px}.pick-entry a{grid-column:2;grid-row:1}}
+@media(max-width:520px){.pick-list .selection-actions{width:100%;margin:0}.pick-list .selection-actions button{width:100%}.pick-entry{padding-inline:1px}.pick-sources button{width:100%}}
+</style>
+{% if mode!='current' %}
+<div class="pick-sources">
+<section>
+<form action="{{url_for('cross_workflow')}}" method="get" data-pim-nav>
+<h2><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg> Из каталога</h2>
+<input type="hidden" name="pick" value="catalog">
+{% for field,value in catalog_query.items() %}<input type="hidden" name="{{field}}" value="{{value}}">{% endfor %}
+<div class="pick-filters">
+<label>Группа<select name="group"><option value="">Все группы</option>
+{% for k,(label,count) in product_groups.items() %}<option value="{{k}}" {{'selected' if k==group}}>{{label}} · {{count}}</option>{% endfor %}
+</select></label>
+{% if with_orders %}<label>Поставщик по заказу<select name="supplier"><option value="">Все поставщики</option>
+{% for name,count in suppliers.items() %}<option value="{{name}}" {{'selected' if name==supplier}}>{{name}} · {{count}}</option>{% endfor %}
+</select></label>{% endif %}
+</div>
+<div class="actions"><button>Показать</button>{% if rows is not none %}<a href="{{url_for('cross_workflow',**catalog_query)}}" data-pim-nav>Сбросить</a>{% endif %}</div>
+</form>
+</section>
+<section class="pick-file">
+<form action="{{url_for('cross_file',**catalog_query)}}" method="post" enctype="multipart/form-data">{{token()}}
+<h2><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M3 14v6h18v-6"/></svg> Из файла</h2>
+<p class="muted" id="file-help">XLSX, CSV или TXT до 2 МБ. Артикулы GS в первом столбце или в колонке «Артикул GS».</p>
+<input type="file" name="file" accept=".xlsx,.csv,.txt" aria-label="Список артикулов GS" aria-describedby="file-help" required>
+<div class="actions"><button class="minor">Загрузить список</button></div>
+</form></section>
+</div>
+{% endif %}
+{% if unavailable %}<p class="notice warn">Данные заказов временно недоступны. Выберите группу или загрузите список.</p>{% endif %}
+{% if rows is not none %}
+<section class="pick-list">
+<div class="line"><h2>{{'Рабочий список' if mode=='current' else 'Артикулы из файла' if mode=='file' else 'Артикулы GS'}} <span class="badge off count" id="found">{{rows|length}}</span></h2>
+{% if rows %}<input type="search" class="filter" id="within" aria-label="Поиск внутри списка" placeholder="Поиск в списке{% if with_orders %} по коду или названию{% endif %}">{% endif %}</div>
+{% if report %}
+<div class="pick-summary">В файле · {{report.total}} &nbsp; Найдено · {{rows|length}} &nbsp; Повторов · {{report.duplicates}}
+{% if report.missing %}<details><summary>Не найдены или недоступны · {{report.missing|length}}</summary><p>{{report.missing|join(' · ')}}</p></details>{% endif %}
+</div>
+{% endif %}
+{% if rows %}
+<form method="post" action="{{url_for('cross_selection',**catalog_query)}}" id="pick-form">{{token()}}
+<input type="hidden" name="selection_rev" value="{{selection_rev}}">
+<div class="actions">
+<label>Вид задания<select name="kind"><option value="cross">Кроссы</option>
+{% if 'vehicle.read' in allowed %}<option value="application">Применяемость</option>{% endif %}</select></label>
+<label style="flex:1 1 200px">Название задания<input name="title" maxlength="150" placeholder="Можно оставить пустым"></label>
+<button name="mode" value="job" formaction="{{url_for('create_job')}}">Создать задание →</button>
+</div>
+<div class="line toolbar">
+<label class="check"><input type="checkbox" id="all-visible">Выбрать все найденные</label>
+<button type="button" class="text-action" id="uncheck">Снять выбор</button>
+<div class="actions selection-actions">
+<strong aria-live="polite" id="picked"></strong>
+{% if queue and mode!='current' %}<button class="minor" name="mode" value="append">Добавить к списку</button>{% endif %}
+<button class="minor" name="mode" value="start">{{'Продолжить' if mode=='current' else 'Заменить список' if queue else 'Открыть без задания'}} →</button>
+</div>
+</div>
+<div class="pick-rows">
+{% for a in rows %}
+<div class="pick-entry {{'no-orders' if not with_orders}}">
+<label class="check"><input type="checkbox" name="pick_id" value="{{a.public_id}}" {{'checked' if mode in ('file','current')}}>
+<span><b>{{a.code}}</b><small>{{a.category}}{% if a.name %} · {{a.name}}{% endif %}</small></span></label>
+{% if with_orders %}<div class="linked">{% for name,codes in a.orders.items() %}<small>{{name}} · {{codes|join(', ')}}</small>{% else %}<small>Нет кода из заказа</small>{% endfor %}</div>{% endif %}
+<div class="stats">Кроссы · {{a.stats.total}}{% if a.stats.total %}<small>Подтверждено · {{a.stats.confirmed}}</small>{% endif %}</div>
+<a href="{{url_for('cross_workflow',code=a.code,**catalog_query)}}" aria-label="Открыть {{a.code}}">Открыть →</a>
+</div>
+{% endfor %}
+<p id="none-found" class="muted" hidden>По этому запросу ничего не найдено.</p>
+</div>
+</form>
+{% if mode=='current' %}<div class="line bottom"><a href="{{url_for('cross_workflow',**catalog_query)}}">Добавить артикулы</a>
+<form method="post" action="{{url_for('cross_selection',**catalog_query)}}">{{token()}}
+<input type="hidden" name="selection_rev" value="{{selection_rev}}"><button class="text-action" name="mode" value="clear">Очистить список</button></form></div>{% endif %}
+<script nonce="{{g.script_nonce}}">
+(() => {
+ const byId = id => document.getElementById(id);
+ const form = byId('pick-form'), search = byId('within'), all = byId('all-visible');
+ const normalize = s => s.toLowerCase().replace(/[\s._/()-]+/g,'');
+ const entries = Array.from(form.querySelectorAll('.pick-entry'), row => ({
+   row, input:row.querySelector('input'), text:normalize(Array.from(row.querySelectorAll('b,small'),el=>el.textContent).join(' '))
+ }));
+ function update(){
+   const visible = entries.filter(e => !e.row.hidden);
+   const count = visible.filter(e => e.input.checked).length;
+   const total = entries.filter(e => e.input.checked).length;
+   all.disabled = !visible.length;
+   all.checked = count>0 && count===visible.length;
+   all.indeterminate = count>0 && count<visible.length;
+   byId('found').textContent = visible.length;
+   byId('none-found').hidden = !!visible.length;
+   byId('picked').textContent = 'Выбрано · '+total+(total>count ? ' (скрыто фильтром · '+(total-count)+')' : '');
+   form.querySelectorAll('button[name=mode]').forEach(b=>b.disabled=!total);
+ }
+ search.addEventListener('input',()=>{
+   const q = normalize(search.value);
+   entries.forEach(e=>e.row.hidden=!e.text.includes(q));
+   form.querySelector('.pick-rows').scrollTop=0;
+   update();
+ });
+ all.addEventListener('change',()=>entries.forEach(e=>{if(!e.row.hidden)e.input.checked=all.checked}));
+ form.addEventListener('change',update);
+ byId('uncheck').onclick=()=>{entries.forEach(e=>e.input.checked=false);update()};
+ window.addEventListener('pageshow',update,{signal:window.pimPageSignal});
+ update();
+})();
+</script>
+{% else %}<p class="muted">Нет доступных артикулов. Измените условия или загрузите другой файл.</p>{% endif %}
+</section>
+{% if rows %}<p class="muted">Задания сохраняются в общей очереди. Без задания список действует только в текущем сеансе.</p>{% endif %}
+{% else %}<p class="muted">Отметьте нужные позиции после отбора. Можно работать с одним артикулом или со всем списком.</p>{% endif %}

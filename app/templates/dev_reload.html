@@ -1,0 +1,58 @@
+<aside id="dev-update" class="notice" role="status" hidden
+       style="position:fixed;top:8px;right:8px;max-width:min(410px,94vw);padding:14px;z-index:20;box-shadow:0 6px 24px #102f3b26">
+  <p>Панель изменилась. Сохраните введённые данные или обновите страницу без сохранения.</p>
+  <button type="button">Обновить без сохранения</button>
+  <button type="button">Позже</button>
+</aside>
+<script nonce="{{g.script_nonce}}">
+(() => {
+  const initial = {{dev_revision|tojson}};
+  const endpoint = {{url_for('dev_revision')|tojson}};
+  const notice = document.getElementById('dev-update');
+  let dismissed;
+  let pending;
+  notice.querySelector('button').onclick = () => location.reload();
+  notice.querySelector('button:last-child').onclick = () => {
+    dismissed = pending;
+    notice.hidden = true;
+  };
+
+  function hasEdits() {
+    for (const field of document.querySelectorAll('input, textarea, select')) {
+      if (!field.form || field.type === 'hidden') continue;
+      if (field.type === 'checkbox' || field.type === 'radio') {
+        if (field.checked !== field.defaultChecked) return true;
+      } else if (field.tagName === 'SELECT') {
+        const options = Array.from(field.options);
+        const implicitFirst = !field.multiple && !options.some(o => o.defaultSelected);
+        if (options.some((o, i) => o.selected !== (o.defaultSelected || (implicitFirst && i === 0)))) return true;
+      } else if (field.value !== field.defaultValue) return true;
+    }
+    return false;
+  }
+
+  async function check() {
+    if (!document.hidden) {
+      try {
+        const response = await fetch(endpoint, {
+          cache: 'no-store', credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(4000)
+        });
+        if (response.ok) {
+          pending = (await response.json()).revision;
+          if (pending !== initial) {
+            if (!hasEdits()) {
+              location.reload();
+              return;
+            }
+            notice.hidden = pending === dismissed;
+          }
+        }
+      } catch {
+        // Пока перезапускается Python, сервер временно недоступен.
+      }
+    }
+    setTimeout(check, 1200);
+  }
+  setTimeout(check, 1200);
+})();
+</script>

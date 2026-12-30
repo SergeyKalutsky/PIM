@@ -1,0 +1,86 @@
+{% from 'number_fields.html' import number_fields %}
+{% set draft=writable and item.lifecycle=='draft' %}
+{% set cross=tab=='aftermarket' %}
+{% set can_edit=draft and ('cross.propose' if cross else 'cross.oe') in allowed %}
+<style>
+.part .number-row{border-top:1px solid #dfe7ea;padding:15px 0}
+.part .number-row:last-child{padding-bottom:0}
+.part .number-row .ref{margin:0;padding:0;border:0}
+.part .number-row .ref.hit{padding:10px}
+.part .number-row .decision{margin-top:7px;display:block;font-size:13px}
+.part .number-row details{padding:0;border:0;margin:0;background:transparent}
+.part .number-row summary,.part .add-number summary{font-size:14px;color:var(--gs-blue)}
+.part .number-row .decline summary{color:#9e3737}
+.part .number-row details[open]{width:100%}
+.part .number-row form{padding:14px;background:#f3f7f8;border-radius:8px}
+.part .number-row .controls{display:flex;gap:12px 24px;flex-wrap:wrap;margin-top:8px}
+.part .number-row .manage-number{margin-top:7px}
+.part .number-row .manage-number>summary{color:#516c77;font-size:13px;font-weight:500}
+.part .add-number{background:#f5faff;border-color:#bcd9ee;padding:14px}
+.part .reject-list{margin-top:20px;padding:14px}
+.part .reject-list>summary{font-size:15px}
+.part .number-fields{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.part .number-fields label:last-child{grid-column:1/-1}
+@media(max-width:630px){.part .number-fields{grid-template-columns:1fr}}
+</style>
+{% macro identity(row) %}
+{{token(item.rev)}}<input type="hidden" name="number_id" value="{{row.id}}"><input type="hidden" name="number_rev" value="{{row.rev}}">
+{% endmacro %}
+{% macro editable_number(row) %}
+{% set approve=draft and cross and 'cross.approve' in allowed and row.state!='confirmed' %}
+{% set reject=draft and cross and 'cross.reject' in allowed and row.state!='rejected' %}
+{% set edit=can_edit and (row.state!='confirmed' or 'cross.approve' in allowed) and (row.state!='rejected' or 'cross.reject' in allowed) %}
+<div class="number-row" id="number-{{row.id}}" {% if row.state!='rejected' %}data-lookup="{{row.brand}} {{row.value}}"{% endif %}>
+{{number(row,true)}}
+{% if row.reviewer %}<small class="decision">{{row.reviewer}}{% if row.reviewed_at %} · {{row.reviewed_at.strftime('%d.%m.%Y %H:%M')}} UTC{% endif %}{% if row.rev>1 and row.note %} · {{row.note}}{% endif %}</small>{% endif %}
+{% if approve or reject or edit %}
+<details class="manage-number"><summary>{{'Проверить или изменить' if (approve or reject) and edit else 'Проверить' if approve or reject else 'Правка'}}</summary>
+<div class="controls">
+{% if approve %}
+<details class="approve"><summary>Подтвердить</summary>
+<form method="post">{{identity(row)}}
+<label>Основание подтверждения<input name="note" maxlength="500" placeholder="Необязательно"></label>
+<button name="action" value="approve_cross">Подтвердить кросс</button>
+</form></details>
+{% endif %}
+{% if reject %}
+<details class="decline"><summary>Отклонить</summary>
+<form method="post">{{identity(row)}}
+<label>Причина отклонения<input name="note" maxlength="500" required pattern=".*\S.*"></label>
+<button class="danger" name="action" value="reject_cross">Отклонить кросс</button>
+</form></details>
+{% endif %}
+{% if edit %}
+<details><summary>Изменить номер</summary>
+<form method="post">{{identity(row)}}
+<div class="number-fields">{{number_fields(cross,row)}}</div>
+<p class="muted">После изменения связь вернётся в статус «Кандидат». Укажите источник исправления.</p>
+<button name="action" value="{{'edit_cross' if cross else 'edit_oe'}}">Сохранить номер</button>
+</form></details>
+{% endif %}
+</div>
+</details>
+{% endif %}
+</div>
+{% endmacro %}
+<section data-filter>
+<div class="line"><h2>{{tabs[tab]}}</h2>
+{% if cross and can_edit %}<a href="{{url_for('cross_workflow',code=item.code,**catalog_query)}}">Перейти к подбору кроссов →</a>{% endif %}
+</div>
+{% if not cross and can_edit %}
+<details class="add-number"><summary>＋ Добавить номер OE</summary>
+<form method="post">{{token(item.rev)}}
+<div class="number-fields">{{number_fields(false)}}</div>
+<button name="action" value="add_oe">Добавить номер OE</button>
+</form></details>
+{% endif %}
+{% if numbers[tab] %}<input type="search" class="local-search" placeholder="Марка или номер" aria-label="Поиск по номерам">{% endif %}
+{% for row in numbers[tab] %}{{editable_number(row)}}{% else %}<small>Активных связей пока нет.</small>{% endfor %}
+<small class="nothing" hidden>Ничего не найдено.</small>
+{% if rejected[tab] %}
+<details class="reject-list"><summary>Отклонённые · {{rejected[tab]|length}}</summary>
+<p class="muted">Эти связи исключены из поиска.</p>
+{% for row in rejected[tab] %}{{editable_number(row)}}{% endfor %}
+</details>
+{% endif %}
+</section>

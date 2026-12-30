@@ -1,0 +1,6 @@
+{% if g.article_tasks %}
+<details class="workspace-tasks" style="padding:8px 12px;margin:4px 0 8px" {{'open' if request.args.get('task')}}>
+<summary style="font-size:14px;color:var(--gs-blue)">Задачи по артикулу · {{g.article_tasks|length}}</summary>
+{% with tasks=g.article_tasks %}{% include 'task_rows.html' %}{% endwith %}
+</details>
+{% endif %}

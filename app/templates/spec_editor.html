@@ -1,0 +1,41 @@
+<section>
+<h2>Редактирование характеристик</h2>
+{% if specs %}
+<p class="muted">Укажите значения GS. Числа вводите без единиц измерения, дробную часть отделяйте запятой или точкой. Чтобы сбросить значение, очистите поле и сохраните изменения. Сведения из источников останутся в карточке.</p>
+<form method="post">{{token(item.rev)}}
+{% for field in specs %}
+<div class="spec">
+<div>
+<label>{{field.name}}{% if field.unit %}, {{field.unit}}{% endif %}
+{% if field.options %}
+<select name="spec_{{field.code}}">
+<option value="">Не указано</option>
+{% for code, label in field.options.items() %}
+<option value="{{code}}" {{'selected' if code==field.raw}}>{{label}}</option>
+{% endfor %}
+</select>
+{% else %}
+<input name="spec_{{field.code}}" value="{{field.raw}}" maxlength="{{29 if field.numeric else 240}}"
+{% if field.numeric %}inputmode="{{'numeric' if field.integral else 'decimal'}}"
+pattern="{{'' if field.positive else '-?'}}[0-9]{1,18}{{'([.,]0{1,9})?' if field.integral else '([.,][0-9]{1,9})?'}}"
+title="{% if field.integral %}Целое число{% else %}До 18 цифр до запятой и до 9 после{% endif %}{% if field.positive %}, больше нуля{% endif %}"{% endif %}>
+{% endif %}
+</label>
+{% if field.required %}<small>Обязательно для выпуска</small>{% endif %}
+{% if field.numeric %}<small>{{'Целое число' if field.integral else 'Число'}}{% if field.positive %} больше нуля{% endif %}</small>{% endif %}
+</div>
+<div><div class="spec-name">Данные источников</div>
+{% for observation in field.observations %}
+<div class="observation"><b>{{observation.value}}</b><small>{{observation.status}}</small></div>
+{% else %}<span class="muted">Нет сведений</span>{% endfor %}
+</div>
+</div>
+{% endfor %}
+<div class="actions"><button name="action" value="save_specs">Сохранить изменения</button>
+<a href="{{urls.overview}}">Отмена</a></div>
+</form>
+{% else %}
+<p>Для этой категории нет шаблона характеристик.</p>
+<a href="{{urls.overview}}">Вернуться к карточке</a>
+{% endif %}
+</section>

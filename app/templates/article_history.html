@@ -1,0 +1,52 @@
+<style>
+.part .timeline{padding:0;overflow:hidden;font-size:14px}
+.timeline header,.timeline article{padding:14px 18px}
+.timeline header{display:flex;align-items:baseline;gap:8px 18px;flex-wrap:wrap;background:#f8fbfd}
+.timeline header h2{margin:0}
+.timeline header a{margin-left:auto}
+.timeline article{display:grid;grid-template-columns:minmax(155px,22%) minmax(0,1fr);gap:10px 24px;border-top:1px solid #dfe8ef}
+.timeline time{display:block;color:#526c77;font-size:13px;font-variant-numeric:tabular-nums}
+.timeline .actor{font-size:13px;margin-top:3px}
+.timeline .change{display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap;margin-top:5px}
+.timeline .change span{white-space:pre-wrap}
+.timeline .label,.timeline .old{color:#56707b}
+.timeline .old{text-decoration:line-through}
+.timeline .new{color:var(--gs-hover);font-weight:550}
+.timeline details{border:none;margin:0;padding:0}
+.timeline details summary{color:var(--gs-blue);font-size:14px;margin:0}
+.timeline summary span{font-weight:500;display:inline-block;margin-left:8px;padding:2px 6px;border-radius:4px;font-size:12px;background:var(--gs-light)}
+.timeline .number-list{margin-top:8px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 16px}
+.timeline .empty{padding:14px 18px}
+@container(max-width:570px){
+ .timeline header,.timeline article{padding:12px}
+ .timeline article{grid-template-columns:minmax(0,1fr);gap:5px}
+ .timeline .when{display:flex;gap:4px 12px;flex-wrap:wrap}
+ .timeline .actor{margin:0}
+}
+</style>
+<section class="timeline" aria-label="История артикула {{item.code}}">
+<header><h2>История карточки · {{item.code}}</h2>
+<a href="{{urls.overview}}" data-pim-nav>К обзору артикула →</a></header>
+{% for e in timeline %}
+<article>
+<div class="when"><time datetime="{{e.stamp.isoformat()}}">{{e.stamp.strftime('%d.%m.%Y %H:%M:%S')}} UTC</time>
+<div class="actor">{{e.actor}}</div></div>
+<div>
+{% if e.numbers|length>1 %}
+<details><summary>{{e.title}}
+{% if e.counts.oe %}<span>OE · {{e.counts.oe}}</span>{% endif %}
+{% if e.counts.aftermarket %}<span>Аналоги · {{e.counts.aftermarket}}</span>{% endif %}
+</summary>
+<div class="number-list">{% for kind,number in e.numbers %}<span class="label">{{kind}}</span><span>{{number}}</span>{% endfor %}</div>
+</details>
+{% elif e.numbers %}<strong>{{e.title}}</strong> · {{e.numbers[0]|join(' · ')}}
+{% else %}<strong>{{e.title}}</strong>
+{% for name,before,after in e.fields %}
+<div class="change"><span class="label">{{name}}</span>
+{% if before is not none and before!='' %}<span class="old">{{before}}</span><span aria-label="изменено на">→</span>{% endif %}
+<span class="new">{{after if after is not none and after!='' else 'Удалено'}}</span></div>
+{% endfor %}{% endif %}
+</div>
+</article>
+{% else %}<div class="empty">Изменений по этому артикулу пока нет.</div>{% endfor %}
+</section>

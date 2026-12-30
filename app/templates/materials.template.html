@@ -1,0 +1,81 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GS · Материалы сальников</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f5;color:#13363d;font:14px/1.5 system-ui,sans-serif}
+header{flex-wrap:wrap;background:#12333c;color:white;padding:16px 5%;display:flex;align-items:center;gap:22px}header b{font-size:20px}header a{color:white;margin-left:auto}
+main{width:min(1360px,94%);margin:24px auto}h1,h2,p{margin:0 0 8px}h1{font-size:28px}h2{font-size:19px}
+section,aside{background:white;border:1px solid #d5e0e0;border-radius:10px;padding:17px;margin-top:14px;min-width:0}
+small,.dim{color:#526970}small{font-size:12px}a{color:#00635e}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:end}label{display:grid;gap:5px;font-weight:600;flex:1;min-width:110px}
+button,input,select{font:inherit;font-weight:400;padding:8px 10px;border:1px solid #adc1c5;border-radius:5px;min-width:0;background:white;color:inherit}button{cursor:pointer;font-weight:600}select,input{width:100%}
+button:hover,tr:hover{background:#edf6f5}#grid{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(320px,1fr);gap:14px}
+.scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:9px 6px;border-bottom:1px solid #e3eaec;white-space:normal}th{color:#526970;font-size:12px}td button{border:0;padding:0;background:none;color:#00635e}
+tbody tr{cursor:pointer}.chosen{background:#e0f3ef}.badge{display:inline-block;padding:3px 7px;background:#edf0f2;border-radius:5px;font-size:12px;font-weight:600}.limit,.resistant{background:#ddf0ed;color:#085851}.excluded,.outside{background:#ffe5dd;color:#912e1b}.trial,.conditional{background:#fff0d9;color:#794505}.immersion{background:#e6edfe;color:#314e8c}
+dl{display:grid;grid-template-columns:138px 1fr;gap:8px}dt{color:#526970}dd{margin:0;font-weight:600}.panel{padding:12px;background:#f1f6f6;border-radius:6px;margin:12px 0}.panel p{margin:6px 0}#detail a{display:inline-block;margin:4px 12px 0 0}#status{margin-top:8px;color:#7a400c}
+@media(max-width:1050px){#grid{grid-template-columns:1fr}#detail{grid-row:1}}@media(max-width:600px){section,aside{padding:10px}header{font-size:12px}}
+</style>
+<header><b>GS</b> Сальники <a href="profiles.html">Профили ↗</a></header>
+<main><h1>Материалы сальников</h1><p class="dim">Данные производителей для предварительного подбора. Перед утверждением проверьте готовую деталь, точную марку жидкости и условия работы.</p>
+<section><div class="row"><label style="flex:2;min-width:220px">Рабочая среда<select id="fluid"></select></label>
+<label>Полимер<select id="family"><option value="">Все полимеры</option></select></label>
+<label>Шкала твёрдости<select id="scale"><option value="">Все шкалы</option></select></label>
+<label>Твёрдость<input id="hard" type="number" min="0" max="100" placeholder="Любая"></label>
+<label>Мин., °C<input id="low" type="number" placeholder="Мин."></label>
+<label>Макс., °C<input id="high" type="number" placeholder="Макс."></label><button id="reset">Сбросить</button></div>
+<div class="row" style="align-items:center;margin-top:10px"><label style="display:block"><input type="checkbox" style="width:auto" id="known"> Только марки с указанным температурным пределом для этой среды, подходящие под заданный диапазон</label></div><div id="status" role="status"></div></section>
+<div id="grid"><section><h2 id="count"></h2><div class="scroll"><table><thead><tr><th>Марка</th><th>Полимер</th><th>Твёрдость</th><th>Рабочая t, °C</th><th>Предел в среде, °C</th><th>Данные</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="dim" style="margin-top:12px">Рабочий диапазон относится к указанному изделию или образцу. Кратковременные пределы в подборе не учитываются. «Нет данных» означает, что в справочнике нет сведений по этой паре.</p></section>
+<aside id="detail"></aside></div>
+<section><h2>Рецептуры заводов</h2><p id="stats"></p><p class="dim">Допуск действует только для конкретного завода, версии рецептуры, партии, жидкости, варианта поставки и утверждённой версии сальника. Закрытые рецептуры на странице не публикуются.</p>
+<a href="MATERIALS.md">Как зарегистрировать и проверить рецептуру</a></section></main>
+<script>
+const data=/*DATA*/,el=id=>document.getElementById(id);
+const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const labels={limit:'Предел указан',excluded:'Нестойкий',trial:'Нужно испытание',conditional:'С ограничениями',immersion:'Испытание',unknown:'Нет данных',resistant:'Общие сведения',outside:'Вне диапазона'};
+const fmt=n=>n==null?'—':n.toLocaleString('ru-RU').replace('-','−');
+const range=(a,b)=>fmt(a)+' … '+fmt(b);
+const signed=n=>n>0?'+'+fmt(n):fmt(n);
+const link=(url,text)=>'<a target="_blank" rel="noopener" href="'+encodeURI(url).replaceAll('%25','%')+'">'+text+' ↗</a>';
+const hardness=g=>data.grade_hardness.filter(h=>h.grade_id===g.id);
+function htext(h){return h.nominal+(h.tolerance==null?'':' ± '+h.tolerance)+' '+h.scale}
+const badge=s=>'<span class="badge '+s+'">'+labels[s]+'</span>';
+for(const f of data.seal_fluid)el('fluid').add(new Option(f.name,f.id));
+for(const [id,l] of [['family',data.material_grade],['scale',data.grade_hardness]])for(const v of [...new Set(l.map(r=>r[id]))].sort())el(id).add(new Option(v,v));
+el('stats').textContent='Версий рецептур — '+data.stats[0]+' · Испытаний — '+data.stats[1]+' · Действующих допусков — '+data.stats[2];
+let chosen='fst585',results=[];
+function show(){
+ const fluid=el('fluid').value,scale=el('scale').value;
+ const number=id=>el(id).value===''?null:Number(el(id).value);
+ const low=number('low'),high=number('high'),hard=number('hard');
+ const error=low!=null&&high!=null&&low>high?'Минимальная температура выше максимальной.':hard!=null&&!scale?'Укажите шкалу твёрдости.':hard!=null&&(hard<0||hard>100)?'Укажите твёрдость от 0 до 100.':'';
+ el('status').textContent=error;
+ results=[];
+ for(const g of data.material_grade){
+  if(error||(el('family').value&&el('family').value!==g.family))continue;
+  const hs=hardness(g).filter(h=>(!scale||h.scale===scale)&&(hard==null||h.nominal===hard));
+  if(!hs.length)continue;
+  const e=data.grade_fluid.find(x=>x.grade_id===g.id&&x.fluid_id===fluid)||{rating:'unknown'};
+  const max=Math.min(e.max_c??g.temp_max,g.temp_max);
+  const outside=[low,high].some(n=>n!=null&&(n<g.temp_min||n>max));
+  const status=outside&&e.rating!=='excluded'?'outside':e.rating;
+  if(el('known').checked&&status!=='limit')continue;
+  results.push({g,e,status,hs});
+ }
+ if(!results.some(r=>r.g.id===chosen))chosen=results[0]?.g.id;
+ el('count').textContent='Показано марок — '+results.length+' из '+data.material_grade.length;
+ el('rows').innerHTML=results.map(({g,e,status,hs},i)=>'<tr data-i="'+i+'" class="'+(g.id===chosen?'chosen':'')+'"><td><button>'+esc(g.grade)+'</button><br><small>'+esc(g.maker)+'</small></td><td>'+g.family+'</td><td>'+hs.map(htext).join('<br>')+'</td><td>'+range(g.temp_min,g.temp_max)+'</td><td>'+fmt(e.max_c)+'</td><td>'+badge(status)+'</td></tr>').join('');
+ const current=results.find(r=>r.g.id===chosen);
+ if(!current){el('detail').textContent='Подходящих марок нет. Проверьте фильтры и единицы измерения.';return}
+ const {g,e,status}=current;
+ el('detail').innerHTML='<small>'+g.maker+' · '+g.scope+'</small><h2>'+esc(g.grade)+'</h2><dl><dt>Твёрдость</dt><dd>'+hardness(g).map(h=>htext(h)+'<br><small>'+esc(h.method||'Метод не указан')+'</small>').join('<br>')+'</dd><dt>Рабочая t</dt><dd>'+range(g.temp_min,g.temp_max)+' °C</dd><dt>Кратковременно</dt><dd>'+(g.transient_max==null?'Не указано':(g.transient_min==null?'До '+g.transient_max:range(g.transient_min,g.transient_max))+' °C')+'</dd></dl><p>'+g.temp_note+'</p>'+
+ '<div class="panel"><b>'+esc(el('fluid').selectedOptions[0].textContent)+'</b><p>'+badge(e.rating)+(status==='outside'?' '+badge(status):'')+'</p>'+
+ (e.max_c!=null?'<p>Предел в среде <b>'+e.max_c+' °C</b></p>':'')+
+ (e.hours?'<p>'+e.hours+' ч при '+e.exposure_c+' °C<br>Изменение объёма '+signed(e.volume_change_pct)+'% · Твёрдость '+signed(e.hardness_delta_a)+' ед. по Шору A</p>':'')+
+ '<p>'+esc(e.note||'Нет данных для этой марки и среды. Запросите протокол испытаний.')+'</p></div>'+
+ link(g.source_url,'Температура')+link(hardness(g)[0].source_url,'Твёрдость')+(e.source_url?link(e.source_url,'Стойкость в среде'):'');
+}
+el('rows').onclick=e=>{const r=e.target.closest('tr');if(r){chosen=results[r.dataset.i].g.id;show()}};
+document.querySelectorAll('input,select').forEach(x=>x.oninput=show);
+el('reset').onclick=()=>{document.querySelectorAll('select').forEach(x=>x.selectedIndex=0);document.querySelectorAll('input').forEach(x=>{x.checked=false;x.value='' });chosen='fst585';show()};
+show();
+</script></html>

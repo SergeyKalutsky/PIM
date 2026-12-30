@@ -1,0 +1,144 @@
+<style>
+.workspace main:has(.part){padding-top:12px;padding-bottom:24px;padding-inline:clamp(10px,1.65vw,26px)}
+.part{overflow-wrap:anywhere;container-type:inline-size}
+.part .crumb{font-size:13px}
+.part .actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.part .head-links{gap:6px;margin-bottom:6px}
+.part .heading{display:flex;align-items:center;gap:5px 10px;flex-wrap:wrap}
+.part .heading h1{margin:0;font-size:clamp(21px,2.4vw,27px);line-height:1.28}
+.part .brand-mark{background:var(--gs-blue);color:white;border-radius:6px;padding:4px 8px;font-size:16px;font-weight:800}
+.part .subtitle{font-size:16px;color:#445e6a}
+.part .part-tabs{display:flex;flex-wrap:wrap;gap:0 16px;margin:6px 0 10px;border-bottom:1px solid #d5e0e4}
+.part-tabs a{padding:7px 0;color:#516c77;border-bottom:2px solid transparent;font-size:13px}
+.part-tabs a[aria-current]{color:var(--gs-blue);border-color:var(--gs-blue)}
+.part-tabs span{display:inline-block;font-size:12px;margin-left:4px;background:#dfe9eb;border-radius:6px;padding:1px 6px}
+.part-tabs [aria-current] span{background:var(--gs-light)}
+.part .local-search{display:block;width:100%;margin-bottom:10px;font-size:14px;padding:8px 10px}
+.part [hidden]{display:none!important}
+.part .head-links .actions{position:relative;gap:5px;margin-left:auto}
+.part .card-tool{display:inline-grid;place-items:center;cursor:pointer;width:34px;height:34px;padding:0;border:1px solid #cddce7;border-radius:7px;background:white;color:var(--gs-blue)}
+.part .card-tool:is(:hover,:focus-visible,[aria-current]){background:var(--gs-light);color:var(--gs-hover);border-color:var(--gs-blue);text-decoration:none}
+.part .card-tool:focus-visible{outline:2px solid var(--gs-blue);outline-offset:2px}
+.part .card-tool.request-task{background:var(--gs-blue);border-color:var(--gs-blue);color:white}
+.part .card-tool.request-task:hover{background:var(--gs-hover)}
+.part .review-switch.active{background:#fff0d4;color:#754315;border-color:#d6ae6e}
+.part .card-tool:is(:hover,:focus-visible)::after{content:attr(aria-label);position:absolute;z-index:5;right:0;top:calc(100% + 5px);pointer-events:none;background:var(--gs-dark);color:white;font-size:13px;line-height:1.4;font-weight:500;white-space:nowrap;padding:5px 9px;border-radius:5px}
+.part .archive-action[open] .card-tool::after{display:none}
+.part .ref.full:has(.source:empty){grid-template-columns:minmax(0,1fr) auto}
+.part .ref .source:empty{display:none}
+.part .ref{padding:7px 0;gap:6px 10px;font-size:14px}
+@container(max-width:500px){.part .subtitle{font-size:14px}.part .card-tool{width:38px;height:38px}}
+.part .archive-action{padding:0;background:none;border:0;margin:0}
+.part .archive-action summary{list-style:none;margin:0}
+.part .archive-action summary::-webkit-details-marker{display:none}
+.part .archive-action form{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;margin-top:5px}
+.part .archive-action button{font-size:13px;padding:7px 10px}
+.part .archive-action .danger:hover{background:#802828}
+.part h2{font-size:17px}.part .line h2 a{color:inherit;font-weight:650}
+.part .spec,.part .ref{display:grid;align-items:start;border-top:1px solid #e3eaec}
+.part .spec{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:12px;padding:13px 0}
+.part .spec-name{color:#506772;font-size:14px}
+.part .spec b,.part .ref a{font-weight:600}
+.part .spec small,.part .ref small{font-size:12px;display:block;margin-top:3px}
+.part .spec .observation+.observation{margin-top:9px}
+.part .ref{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.part .ref.full{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto}
+.part .ref:last-child,.part .spec:last-child{padding-bottom:0}
+.part .ref.hit{background:var(--gs-light);margin-inline:-10px;padding:12px 10px;border-radius:8px;border-color:transparent}
+.part .badge{font-size:12px}
+.part .source{color:#526c77;font-size:13px}
+.part .vehicle-model .period{color:#57717c;font-weight:450;font-size:12px}
+.part .editor{max-width:680px}
+.part .editor textarea{display:block;width:100%;margin:6px 0;padding:10px;font:inherit;font-weight:400;color:inherit;border:1px solid #bccfd5;border-radius:7px;resize:vertical}
+@media(max-width:1060px){.part .columns{grid-template-columns:minmax(0,1fr);gap:0}}
+@media(max-width:780px){
+ .part .ref.full{grid-template-columns:minmax(0,1fr) auto}
+ .part .ref.full .source{grid-column:1/-1;grid-row:2}
+ .part .part-tabs{gap:0 12px}.part-tabs a{font-size:13px}
+}
+@media(max-width:510px){
+ .part .spec{grid-template-columns:1fr;gap:5px}
+ .part .ref{gap:7px}.part .badge{padding:4px 6px;font-size:11px}
+ .part .heading{gap:7px}.part .brand-mark{font-size:15px;padding:6px 8px}
+ .part .ref.hit{margin-inline:-6px;padding-inline:6px}
+}
+</style>
+{% macro number(row,full=false) %}
+<div class="ref {{'full' if full}} {{'hit' if row.matched}}">
+<div><a href="{{url_for('catalog',q=row.value)}}" title="Найти по этому номеру">{{row.value}}</a>
+{% if row.brand %}<small>{{row.brand}}</small>{% endif %}
+{% if row.relation %}<small>{{row.relation}}</small>{% endif %}</div>
+{% if full %}<div class="source">{% for origin in row.sources %}<div>{{origin}}</div>{% endfor %}</div>{% endif %}
+<span class="badge {{'off' if row.state=='rejected' else 'warn' if not row.confirmed}}">{{row.status}}</span>
+</div>
+{% endmacro %}
+{% macro tool_icon(path) -%}
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{path}}"/></svg>
+{%- endmacro %}
+<div class="part">
+<div class="line head-links">{% include 'breadcrumbs.html' %}
+{% if item %}<div class="actions">
+{% if task_targets is defined %}{% include 'request_cross.html' %}{% endif %}
+{% if can_history %}
+<a class="card-tool" aria-label="История карточки" href="{{urls.history}}" data-pim-nav {{'aria-current=page' if tab=='history'}}>
+{{tool_icon('M3 4v5h5 M3.5 9a9 9 0 1 1 0 6 M12 7v5l3 2')}}</a>{% endif %}
+{% if editable and tab!='edit' %}
+<a class="card-tool" aria-label="Редактировать" href="{{urls.edit}}" data-pim-nav>
+{{tool_icon('M4 16 16.8 3.2a2 2 0 0 1 2.8 0l1.2 1.2a2 2 0 0 1 0 2.8L8 20l-5 1z M14.5 5.5l4 4')}}</a>{% endif %}
+{% if can_review and tab not in ('edit','specs','history') %}
+<a class="card-tool review-switch {{'active' if review}}" href="{{switch}}" data-pim-nav aria-label="{{'Только подтверждённые' if review else 'Режим проверки'}}">
+{{tool_icon('M12 3 4 6v6q0 5 8 9 8-4 8-9V6z M8.5 12l2.5 2.5 4.5-5' if review else 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0')}}</a>{% endif %}
+{% if tab=='overview' and writable and 'article.archive' in allowed and item.lifecycle in ('draft','archived') %}
+{% set archiving=item.lifecycle=='draft' %}
+{% set archive_label='В архив' if archiving else 'Вернуть в черновики' %}
+<details class="archive-action">
+<summary class="card-tool" aria-label="{{archive_label}}">
+{{tool_icon('M4 8v12h16V8M2 4h20v4H2z ' ~ ('M12 11v6m-3-3 3 3 3-3' if archiving else 'M12 17v-6m-3 3 3-3 3 3'))}}</summary>
+<form method="post">{{token(item.rev)}}
+<span>{{'Перенести' if archiving else 'Вернуть'}} {{item.code}} {{'в архив?' if archiving else 'в черновики?'}}</span>
+<button type="submit" class="{{'danger' if archiving}}" name="action" value="{{'archive' if archiving else 'restore'}}">{{archive_label}}</button>
+</form></details>
+{% endif %}
+</div>{% endif %}</div>
+{% if item %}
+<div class="heading"><span class="brand-mark">{{item.brand}}</span><h1>{{item.code}}</h1>
+<span class="subtitle">{{item.name or {'compressor':'Компрессор', 'air_spring':'Пневмобаллон', 'strut':'Стойка', 'valve_block':'Блок клапанов'}.get(item.category_code,item.category)}}{% if item.name %} · {{item.category}}{% endif %}</span>
+{% if item.lifecycle=='archived' %}<span class="badge off">В архиве</span>{% elif review or tab=='edit' %}<span class="badge warn">Черновик</span>{% endif %}</div>
+<nav class="part-tabs" aria-label="Разделы карточки" data-pim-nav>
+{% for k,title in tabs.items() if k not in ('oe','aftermarket') %}
+{% if k!='identifier' or counts[k] or review or tab==k %}
+<a href="{{urls[k]}}" {{'aria-current=page' if tab==k or (k=='overview' and tab in ('oe','aftermarket'))}}>{{title}}{% if k in counts and source_state!='offline' %}<span>{{counts[k]}}</span>{% endif %}</a>
+{% endif %}{% endfor %}
+</nav>
+{% if source_state=='offline' %}<p class="notice warn">Справочник недоступен. Данные карточки показаны частично.</p>
+{% elif source_state=='missing' %}<p class="notice">Для этого артикула пока нет данных в справочнике.</p>
+{% elif source_state=='changed' %}<p class="notice warn">Категория изменилась. Характеристики предыдущей категории скрыты.</p>{% endif %}
+{% else %}<h1>Новый артикул GS</h1>{% endif %}
+
+{% if not item or tab=='edit' %}
+<section class="editor"><h2>Основные сведения</h2>
+<form method="post">{{token(item.rev if item else none)}}
+{% if not item %}<label>Артикул<input name="code" maxlength="64" required placeholder="Например, ASC0009"></label>
+<p class="muted">Латинские буквы и цифры, точка, дефис, косая черта и подчёркивание. После создания код закрепляется за карточкой.</p>{% endif %}
+<label>Название<input name="name" maxlength="240" value="{{(item.name or '') if item else ''}}"></label>
+<label>Категория<select name="category" required><option value="">Выберите категорию</option>{% for k,v in choices.items() %}<option value="{{k}}" {{'selected' if item and item.category_code==k}}>{{v}}</option>{% endfor %}</select></label>
+<label>Комментарий GS<textarea id="comment" name="card_comment" rows="3" maxlength="1000" aria-describedby="comment-help">{{(item.card_comment or '') if item else ''}}</textarea></label>
+<p class="muted" id="comment-help">Виден всем, у кого есть доступ к этой карточке. Не указывайте цены, внутренние решения и закрытые данные.</p>
+<div class="actions"><button name="action" value="save">{{'Сохранить изменения' if item else 'Создать черновик'}}</button>
+<a href="{{urls.overview if item else '/catalog'}}" data-pim-nav>Отмена</a></div>
+</form></section>
+{% elif tab=='specs' %}{% include 'spec_editor.html' %}
+{% elif tab=='history' %}{% include 'article_history.html' %}
+{% elif tab=='overview' %}{% include 'article_overview.html' %}
+{% elif manage_numbers and tab in ['oe','aftermarket'] %}{% include 'number_editor.html' %}
+{% elif tab in numbers %}
+<section data-filter><h2>{{tabs[tab]}}</h2>
+{% if numbers[tab] %}<input type="search" class="local-search" placeholder="Марка или номер" aria-label="Поиск по номерам">{% endif %}
+{% for row in numbers[tab] %}<div data-lookup="{{row.brand}} {{row.value}}">{{number(row,true)}}</div>{% else %}<small>Нет данных</small>{% endfor %}
+<small class="nothing" hidden>Ничего не найдено.</small>
+</section>
+{% elif tab=='vehicles' %}{% include 'article_vehicles.html' %}
+{% elif tab in ('photos','drawings') %}{% include 'article_media.html' %}
+{% endif %}
+{% if tab in ['overview','vehicles','aftermarket','oe','identifier'] %}{% include 'article_filter.html' %}{% endif %}
+</div>

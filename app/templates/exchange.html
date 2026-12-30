@@ -1,0 +1,11 @@
+<style>
+.exchange{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:16px;align-items:start}
+.exchange section{padding:18px;overflow-wrap:anywhere}
+.exchange input[type=file]{font-size:14px}
+.exchange .muted{font-size:14px}
+</style>
+<h1>Обмен данными</h1>
+<div class="exchange">
+{% if not upload_preview %}{% include 'catalog_export.html' %}{% endif %}
+{% if 'article.description' in allowed %}{% include 'catalog_upload.html' %}{% endif %}
+</div>

@@ -1,0 +1,17 @@
+{% if export_categories and 'catalog.read' in allowed and 'catalog.export' in allowed %}
+<section class="catalog-export">
+<h2>Выгрузка каталога GS</h2>
+<form action="{{url_for('catalog_export')}}" method="get">
+<label>Группа товаров
+<select name="category"><option value="">Все доступные группы</option>
+{% for code,name in export_categories.items() %}<option value="{{code}}">{{name}}</option>{% endfor %}
+</select></label>
+<label>Изменено с даты и времени (UTC), включительно
+<input type="datetime-local" name="since" step="1" aria-describedby="export-time"></label>
+<p id="export-time" class="muted">Оставьте дату пустой для полной выгрузки. Архивные артикулы не входят в файл.</p>
+<p>В книге будут артикулы и характеристики GS{% if 'cross.read' in allowed %}, подтверждённые OE и аналоги{% endif %}{% if 'vehicle.read' in allowed %}, применяемость по ABCP и AutoDoc{% endif %}.</p>
+{% if 'article.description' in allowed %}<p class="muted">Для обратной загрузки меняйте только столбец «Название» на листе «Артикулы». Сохраните версии и ключи GS.</p>{% endif %}
+<button>Скачать XLSX</button>
+</form>
+</section>
+{% endif %}

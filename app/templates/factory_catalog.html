@@ -1,0 +1,179 @@
+<style>
+main:has(.edition){max-width:1450px}
+.edition{font-size:14px;container-type:inline-size}
+.edition nav{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+.edition h1{font-size:24px;line-height:1.3;margin:0}
+.edition .title-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.edition .title-row span{color:var(--gs-hover);border:1px solid #c6dfed;background:#e8f4fb;font-size:13px;font-weight:650;border-radius:6px;padding:3px 8px}
+.edition .bar{padding:14px 16px 3px}
+.edition .query{display:grid;grid-template-columns:clamp(196px,24%,245px) minmax(0,1fr) auto;align-items:end;gap:12px}
+.edition .query label{font-size:13px;color:#425c6e;min-width:0}
+.edition .query input[type=search],.edition .query select{font-size:14px;font-weight:450;color:var(--gs-dark);margin:5px 0 0;width:100%;height:40px}
+.edition .query select{background:#f5faff;color:var(--gs-hover);font-weight:600}
+.edition .query button{display:inline-flex;align-items:center;gap:7px;justify-content:center;height:40px;padding:0 21px}
+.edition .filters{display:flex;gap:8px 13px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.edition .filters select{font-size:13px;padding:6px 9px;border-color:#cddde6;max-width:205px}
+.edition .has-photo{font-weight:450;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.edition .has-photo input{margin:0;width:17px;height:17px}
+.edition .filters a{font-size:13px;margin-left:auto}
+.edition .paper{padding:0;overflow:clip}
+.edition .line{margin:12px 14px}
+.edition table{table-layout:fixed;min-width:625px}
+.edition td,.edition th{padding:9px 11px;vertical-align:top;overflow-wrap:anywhere}
+.edition th{font-size:13px;color:#425c6e;background:#edf3f7;position:sticky;top:0;z-index:1;vertical-align:middle}
+.edition th[aria-current]{background:#dceffc;color:var(--gs-hover);box-shadow:inset 0 -2px var(--gs-blue)}
+.edition .photo-col{width:118px}
+.edition .part-col{width:27%}
+.edition .oe-col{width:19%}
+.edition .tech-col{width:17%}
+.edition .supplier-col{width:clamp(115px,14%,165px)}
+.edition .technical div{margin-top:4px}
+.edition .photos{vertical-align:middle}
+.edition .numbers .code,.edition .numbers a{display:block;padding:4px 1px;font-variant-numeric:tabular-nums}
+.edition .numbers .code+.code,.edition .numbers a+a{border-top:1px solid #e6ecef}
+.edition .numbers .hit,.edition mark{background:#ffefb0;color:#624700;border-radius:3px}
+.edition .numbers .copy-code{display:flex;align-items:center;gap:5px;padding:0;max-width:100%;text-align:left;background:transparent;color:var(--gs-dark);font-weight:650}
+.edition .copy-code span{overflow-wrap:anywhere;min-width:0}
+.edition .copy-code svg{color:#648195;flex:none}
+.edition .copy-code:hover,.edition .copy-code:hover svg{color:var(--gs-blue)}
+.edition .copy-code:hover span{text-decoration:underline}
+.edition .copy-notice:not(:empty){position:fixed;bottom:22px;right:20px;z-index:10;max-width:calc(100vw - 40px);padding:11px 16px;color:white;background:var(--gs-dark);border-radius:8px;box-shadow:0 3px 12px #0c304d20}
+.edition .more-codes{margin:0;padding:0;border:0;border-top:1px solid #e6ecef;border-radius:0;background:none}
+.edition .more-codes summary{padding:6px 0;margin:0;color:var(--gs-blue);font-weight:600;font-size:13px;cursor:pointer}
+.edition .more-codes summary:hover{text-decoration:underline}
+.edition .more-codes[open] .expand,.edition .more-codes:not([open]) .collapse{display:none}
+.edition .numbers .factory-gs{font-size:14px;font-weight:650}
+.edition .describe small{display:block;margin:4px 0;color:#577081}
+.edition .photo{padding:2px;display:block;background:white;border:1px solid #dae4e9;border-radius:6px;cursor:zoom-in;max-width:100%}
+.edition .photo+.photo{margin-top:5px}
+.edition .photo img{width:90px;max-width:100%;height:76px;display:block;object-fit:contain}
+.edition tbody tr:hover{background:#f7fbfc}
+.edition dialog{border:0;border-radius:12px;width:min(920px,95vw);padding:12px;max-height:96dvh}
+.edition dialog::backdrop{background:#112a3dcc}
+.edition dialog img{width:100%;height:72dvh;object-fit:contain}
+.edition #close-photo{font-size:14px}
+@container(max-width:1020px){
+ .edition td,.edition th{padding:8px 6px}
+ .edition .photo-col{width:96px}
+ .edition .part-col{width:26%}
+ .edition .oe-col{width:17%}
+ .edition .tech-col{width:16%}
+ .edition .numbers .copy-code{font-size:13px;gap:3px}
+}
+@container(max-width:715px){
+ .edition table,.edition thead,.edition tbody,.edition tr,.edition td{display:block;width:auto;min-width:0}
+ .edition thead{display:none}
+ .edition tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid #bed3da;padding:6px}
+ .edition td{border:none;padding:7px}
+ .edition [data-caption]:before{content:attr(data-caption);display:block;font-weight:650;font-size:12px;color:#607582}
+ .edition .describe,.edition .photos:last-child:nth-child(even){grid-column:span 2}
+ .edition .query button{padding-inline:13px}
+}
+@container(max-width:555px){
+ .edition .bar{padding:11px 11px 2px}
+ .edition .query{grid-template-columns:minmax(0,1fr) auto;gap:8px}
+ .edition .query label:first-of-type{grid-column:1/-1}
+ .edition .query button svg{display:none}
+ .edition .filters select{flex:1 1 138px;max-width:100%;min-width:0}
+ .edition h1{font-size:21px}
+}
+</style>
+{% macro number_column(caption,values) %}
+<td class="numbers" data-caption="{{caption}}">
+{% set codes=values|sort(attribute='1',reverse=true) %}
+{% for value,hit in codes[:5] %}<span class="code{{' hit' if hit}}">{{value}}</span>{% else %}—{% endfor %}
+{% if codes|length>5 %}
+<details class="more-codes">
+<summary><span class="expand">Смотреть ещё · {{codes|length-5}}</span><span class="collapse">Свернуть</span></summary>
+{% for value,hit in codes[5:] %}<span class="code{{' hit' if hit}}">{{value}}</span>{% endfor %}
+</details>
+{% endif %}</td>
+{% endmacro %}
+<div class="edition">
+<div class="title-row"><h1>{{names[book][1] if book!='all' else 'Каталоги ' ~ company.name if company else 'Каталоги заводов'}}</h1>
+{% if book!='all' %}<span>{{names[book][0]}}</span>{% endif %}</div>
+<section class="paper">
+<form method="get" class="bar" role="search" aria-label="Поиск по каталогу завода" data-pim-nav
+      x-data="factorySearch" x-on:pim-pending.window="submitting" x-on:pim-ready.window="ready">
+<input type="hidden" name="book" value="{{book}}">
+<div class="query">
+<label>Где искать<select name="field" x-on:change="hint">
+{% for key,(title,hint) in search_fields.items() %}<option value="{{key}}" data-hint="{{hint}}" {{'selected' if field==key}}>{{title}}</option>{% endfor %}
+</select></label>
+<label>Поиск<input type="search" name="term" id="factory-term" value="{{term}}" placeholder="{{search_fields[field][1]}}" maxlength="100"></label>
+<button><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span role="status" x-text="busy ? 'Ищем…' : 'Найти'">Найти</span></button>
+</div>
+<div class="filters">
+{% if choices|length>1 %}<select name="category" aria-label="Группа товаров"><option value="">Все группы</option>
+{% for key,label in choices.items() %}<option value="{{key}}" {{'selected' if category==key}}>{{label}}</option>{% endfor %}
+</select>{% elif category %}<input type="hidden" name="category" value="{{category}}">{% endif %}
+{% if can_match %}<select name="linked" aria-label="Связь с артикулом GS">
+<option value="">Артикул GS · все</option><option value="yes" {{'selected' if linked=='yes'}}>С артикулом GS</option><option value="no" {{'selected' if linked=='no'}}>Без артикула GS</option>
+</select>{% endif %}
+<label class="has-photo"><input type="checkbox" name="photo" value="1" {{'checked' if photos}}> С фото</label>
+<a href="{{url_for('factories',org_id=company.id if company else none,book=book)}}" data-pim-nav>Сбросить</a>
+</div></form>
+<div class="line"><strong>Позиций · {{total}}</strong>{% if can_match %}<small>Связи с GS взяты из заказов</small>{% endif %}</div>
+{% if total %}
+<table class="book-table"><thead><tr>
+{% for key,style in [('application','part-col'),('oe','oe-col'),('technical','tech-col'),('supplier','supplier-col'),('gs','gs-col')] if key in search_fields %}
+<th class="{{style}}" scope="col" {{'aria-current=true' if field==key}}>{{search_fields[key][0]}}</th>
+{% endfor %}<th class="photo-col" scope="col">Фото</th></tr></thead>
+<tbody>{% for product in rows %}<tr>
+<td class="describe" data-caption="Применяемость">
+{% if product.brand %}<b>{{highlight(product.brand,'application')}}</b>{% endif %}
+{% if product.description %}<div>{{highlight(product.description,'application')}}</div>{% elif not product.brand %}—{% endif %}
+<small>{% if book=='all' %}<a href="{{url_for('factories',org_id=product.org_id,book=product.book)}}">{{names[product.book]|join(' · ')}}</a><br>{% endif %}Строка {{product.row_no}}</small></td>
+{% if can_oe %}{{number_column('Кроссы OE',product.oe)}}{% endif %}
+<td class="technical" data-caption="Технические данные"><b>{{highlight(choices[product.category_code],'technical')}}</b>
+{% if product.place %}<div title="{{product.position}}">{{highlight(product.place,'technical')}}</div>{% endif %}</td>
+<td class="numbers" data-caption="Артикул завода">
+{% for code,hit in product.supplier %}
+<button class="copy-code" type="button" aria-label="Скопировать артикул завода {{code}}" title="Скопировать артикул завода">
+<span class="code{{' hit' if hit}}">{{code}}</span>
+<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M5 16H4a1 1 0 0 1-1-1V5q0-2 2-2h10q2 0 2 2"/></svg></button>
+{% else %}—{% endfor %}</td>
+{% if can_match %}<td class="numbers gs-links" data-caption="Артикул GS">{% for a in product.gs %}<a class="factory-gs" href="{{url_for('card',key=a.public_id,**return_to)}}">{{highlight(a.code,'gs')}} ↗</a>{% else %}—{% endfor %}</td>{% endif %}
+<td class="photos" data-caption="Фото">{% if product.illustrated %}
+{% for n in range(1,2+product.extra) %}
+<button type="button" class="photo" aria-label="Увеличить фото · {{names[product.book][0]}} · строка {{product.row_no}} · {{n}}">
+<img loading="lazy" src="{{url_for('factory_photo',row_id=product.id,ordinal=n)}}" alt="{{product.supplier[0][0] if product.supplier else choices[product.category_code]}}"></button>
+{% endfor %}{% else %}<small>Без фото</small>{% endif %}</td>
+</tr>{% endfor %}</tbody></table>
+{% if pages_count>1 %}<nav class="line" data-pim-nav>{% if current>1 %}<a href="{{url_for('factories',page=current-1,**selection)}}">← Назад</a>{% endif %}
+<span>Страница {{current}} из {{pages_count}}</span>
+{% if current<pages_count %}<a href="{{url_for('factories',page=current+1,**selection)}}">Далее →</a>{% endif %}</nav>{% endif %}
+{% else %}<p class="line">Позиций не найдено. Измените запрос или сбросьте фильтры.</p>{% endif %}
+</section>
+<div class="copy-notice" role="status" aria-live="polite"></div>
+<dialog id="factory-image"><div class="line"><b></b><button id="close-photo" autofocus>Закрыть ×</button></div><img alt=""></dialog>
+</div>
+<script nonce="{{g.script_nonce}}">
+(() => {
+ const notice=document.querySelector('.edition .copy-notice');
+ let timer;
+ document.querySelectorAll('.edition .copy-code').forEach(button=>button.onclick=async()=>{
+   const code=button.querySelector('.code');
+   try {
+     await navigator.clipboard.writeText(code.textContent);
+     notice.textContent='Артикул '+code.textContent+' скопирован';
+   } catch {
+     window.getSelection().selectAllChildren(code);
+     notice.textContent='Артикул выделен. Нажмите Ctrl+C';
+   }
+   clearTimeout(timer);
+   timer=setTimeout(()=>{notice.textContent=''},2600);
+ });
+ const dialog=document.querySelector('#factory-image');
+ const view=dialog.querySelector('img');
+ document.querySelectorAll('.edition .photo').forEach(button=>button.onclick=()=>{
+   const picture=button.querySelector('img');
+   view.src=picture.src;
+   view.alt=picture.alt;
+   dialog.querySelector('b').textContent=picture.alt;
+   dialog.showModal();
+ });
+ dialog.querySelector('button').onclick=()=>dialog.close();
+ dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
+})();
+</script>

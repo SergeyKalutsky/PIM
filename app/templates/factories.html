@@ -1,0 +1,93 @@
+<style>
+.factory-panel{overflow-wrap:anywhere}
+.factory-panel section{padding:16px 18px}
+.factory-panel .factory-filters{display:flex;align-items:end;gap:12px;flex-wrap:wrap}
+.factory-filters label{flex:1 1 155px;font-size:14px}
+.factory-filters label:first-child{flex-grow:2}
+.factory-filters label input:not([type=checkbox]),.factory-filters label select{margin-bottom:0}
+.factory-filters a{padding:10px 0}
+.factory-panel .factory-books{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:7px}
+.factory-panel .factory-book{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#f1f7fc;border-radius:7px;padding:10px 12px;font-size:14px}
+.factory-panel .factory-book:hover,.factory-panel .factory-book[aria-current]{background:var(--gs-light)}
+.factory-panel .factory-book small{white-space:nowrap;font-weight:500}
+.factory-panel .factory-org{font-size:20px}
+.factory-panel .line:last-child,.factory-panel p:last-child{margin-bottom:0}
+.factory-panel .entry{display:grid;grid-template-columns:1fr 1.5fr auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid #e1eaed}
+.factory-panel .entry small{display:block;font-size:13px}
+@media(max-width:680px){.factory-panel .entry{grid-template-columns:1fr auto}.factory-panel .entry .codes{grid-row:2;grid-column:1/-1}.factory-filters label:first-child{flex-basis:100%}.factory-panel section{padding:13px}}
+</style>
+{% macro books(org) %}
+{% if org.books and (not use_pg or 'cross.read' in allowed) %}
+<div class="factory-books">
+{% for key,label in org.books.items() %}
+{% set size = book_sizes.get(key) if book_sizes else none %}
+<a class="factory-book" href="{{url_for('factories',org_id=org.id,book=key,**({} if use_pg else params))}}{% if not use_pg %}#factory-results{% endif %}" {% if key==book %}aria-current="page"{% endif %}>
+<span>{{label}}</span><small>{% if size %}{{size}} поз. {% endif %}→</small></a>
+{% endfor %}
+</div>
+{% endif %}
+{% endmacro %}
+<div class="factory-panel">
+<div class="line"><h1>{{company.name if company else 'Заводы'}}</h1>
+{% if use_pg and 'cross.read' in allowed %}<a class="btn" href="{{url_for('factories',org_id=company.id if company else none,book='all')}}">{{'Все каталоги завода' if company else 'Поиск по всем каталогам'}}</a>{% endif %}
+</div>
+{% if company and company.books and (not use_pg or 'cross.read' in allowed) %}
+<section><h2>Каталоги</h2>{{books(company)}}</section>
+{% endif %}
+{% if company or can_review %}
+<div class="line">
+{% if company %}<h2>Связи с GS{% if total %} · {{total}}{% endif %}</h2>{% endif %}
+{% if can_review %}<a class="factory-review" href="{{toggle}}">{{'Только подтверждённые связи' if review else 'Показать связи на проверке'}}</a>{% endif %}
+</div>
+{% endif %}
+<section>
+<form class="factory-filters" method="get">
+<label>{{'Артикул GS или код' if company else 'Завод, каталог или артикул GS'}}<input type="search" name="term" value="{{term}}" maxlength="100"></label>
+<label>Группа товаров<select name="category"><option value="">Все доступные</option>
+{% for code,name in choices.items() %}<option value="{{code}}" {{'selected' if category==code}}>{{name}}</option>{% endfor %}
+</select></label>
+{% if review %}<input type="hidden" name="review" value="1">{% endif %}
+{% if book %}<input type="hidden" name="book" value="{{book}}">{% endif %}
+<button>Найти</button>
+<a href="{{url_for('factories',org_id=company.id if company else none,review='1' if review else none)}}">Сбросить</a>
+</form>
+</section>
+{% if company %}
+{% if rows or term or category or review or book %}
+<section class="factory-links" id="factory-results">
+{% if book %}
+<div class="line"><strong>{{company.books[book]}}</strong><a href="{{url_for('factories',org_id=company.id,**params)}}">Снять фильтр книги</a></div>
+<p class="muted">Показаны только доступные артикулы GS из этой книги. Коды заказа и заводские номера взяты из карточек связей.</p>
+{% endif %}
+{% for r in rows %}
+<div class="entry">
+<div><a class="factory-gs" href="{{url_for('card',key=r.public_id)}}">{{r.code}} ↗</a><small>{{choices[r.category]}}</small></div>
+<div class="codes">
+{% if r.order_codes %}<small>Код заказа</small>{{r.order_codes|join(' · ')}}{% endif %}
+{% if r.site %}<small>{{r.site}}</small>{% endif %}
+{% if r.factory_code %}Заводской код · {{r.factory_code}}{% endif %}
+</div>
+<div><span class="badge {{'warn' if not r.confirmed}}">{{'Подтверждено' if r.confirmed else 'На проверке'}}</span></div>
+</div>
+{% else %}<p class="muted">По выбранным условиям связей с GS не найдено.</p>{% endfor %}
+</section>
+{% endif %}
+{% else %}
+{% for r in rows %}
+<section>
+<div class="line">
+<h2><a class="factory-org" href="{{url_for('factories',org_id=r.id,**params)}}">{{r.name}} →</a></h2>
+{% if r.articles %}<span class="badge {{'warn' if review}}">{{'С учётом проверки' if review else 'Подтверждено'}} · {{r.articles}} GS</span>{% endif %}
+</div>
+{{books(r)}}
+</section>
+{% else %}<p class="muted">Заводы не найдены.</p>{% endfor %}
+{% endif %}
+{% if pages_count>1 %}
+<div class="line">
+{% if current>1 %}<a href="{{url_for('factories',org_id=company.id if company else none,page=current-1,**selection)}}">← Назад</a>{% endif %}
+<small>Страница {{current}} из {{pages_count}}</small>
+{% if current<pages_count %}<a href="{{url_for('factories',org_id=company.id if company else none,page=current+1,**selection)}}">Далее →</a>{% endif %}
+</div>
+{% endif %}
+</div>

@@ -1,0 +1,48 @@
+<script nonce="{{g.script_nonce}}">
+(() => {
+ {% include 'card_matches.js' %}
+ const key = text => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'');
+ for (const section of document.querySelectorAll('.part [data-filter]')) {
+   const box = section.querySelector('.local-search');
+   if (!box) continue;
+   const items = Array.from(section.querySelectorAll('[data-lookup]'), node => ({
+     node, value:key(node.dataset.lookup)
+   }));
+   const groups = section.querySelectorAll('.num-group,.vehicle-model,.source-table');
+   const nothing = section.querySelector('.nothing');
+   function filter() {
+     const query = box.value.trim();
+     const parts = query.toLowerCase().split(/\s+/).filter(Boolean);
+     let visible = 0;
+     for (const {node,value} of items) {
+       const match = node.dataset.start===undefined ? value.includes(key(query)) : matchesCar(node.dataset,parts);
+       node.hidden = !match;
+       if(match) visible++;
+     }
+     if (nothing) nothing.hidden = visible!==0;
+     for (const group of groups) {
+       const rows = group.querySelectorAll('[data-lookup]:not([hidden])');
+       const count = rows.length;
+       if (group.classList.contains('source-table')) {
+         group.querySelector('.count').textContent=count;
+         group.querySelector('.empty').hidden=count!==0;
+         const scroll=group.querySelector('.vehicle-scroll');
+         if (scroll) {
+           scroll.hidden=!count;
+           scroll.scrollTop=0;
+         }
+         continue;
+       }
+       group.hidden = !count;
+       if (group.tagName==='DETAILS') {
+         group.querySelector('summary span').textContent=count;
+         group.querySelector('.period').textContent=carPeriod(Array.from(rows,row=>row.dataset));
+         group.open = !!query && count>0 && visible<=12;
+       }
+     }
+   }
+   box.addEventListener('input',filter);
+   filter();
+ }
+})();
+</script>

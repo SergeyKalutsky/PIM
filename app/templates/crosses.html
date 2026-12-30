@@ -1,0 +1,44 @@
+<style>
+.cross-work{overflow-wrap:anywhere}
+.cross-work .actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.cross-work .line{gap:10px}
+.cross-work .minor{background:var(--gs-light);color:var(--gs-blue)}
+.cross-work .minor:hover{background:#c6e2f5;text-decoration:none}
+.cross-work .text-action{color:var(--gs-blue);background:transparent;padding:8px 0}
+.cross-work button:disabled{background:#e7edef;color:#647983;cursor:default}
+</style>
+{% if workspace %}{% include 'cross_workspace.html' %}
+{% elif task_list %}<div class="cross-work">{% include 'cross_tasks.html' %}</div>
+{% else %}<div class="cross-work">
+<div class="line"><h1><a href="{{url_for('cross_workflow')}}" style="color:inherit">Управление данными</a></h1>
+{% if 'catalog.export' in allowed or 'article.description' in allowed %}<a class="btn" href="{{url_for('exchange')}}">Обмен данными →</a>{% endif %}
+{% if not g.start_tasks %}
+{% if g.task_count is defined and g.task_count is not none %}<a class="btn minor task-link" href="{{url_for('cross_tasks')}}">Открытые задачи · {{g.task_count}}</a>{% endif %}
+{% endif %}
+{% if queue and mode!='current' %}<a href="{{url_for('cross_workflow',code=queue[0].code,**catalog_query)}}">Продолжить подбор · {{queue|length}} →</a>{% endif %}</div>
+{% if g.jobs is defined %}
+<section class="jobs">
+<h2>Открытые задания · {{g.jobs|length}}</h2>
+{% for job in g.jobs %}
+<div class="row">
+<div><b>{{job.title}}</b><br><small>№ {{job.id}} · {{'Кроссы' if job.kind=='cross' else 'Применяемость'}} · {{job.created_by}} · {{job.created_at.strftime('%d.%m.%Y')}}</small></div>
+<span>{{job.completed}} из {{job.total}}</span>
+{% if job.active %}<a class="resume" href="{{url_for('cross_workflow',job=job.id)}}">Продолжить →</a>{% else %}<small>Артикулы в архиве</small>{% endif %}
+<details style="padding:8px;margin:0"><summary style="font-size:13px">Закрыть</summary>
+<form method="post" action="{{url_for('close_job',job_id=job.id)}}">{{token()}}
+<label>{{'Итог' if job.completed==job.total else 'Почему закрываем до конца проверки'}}<input name="result" maxlength="1000" {{'required' if job.completed!=job.total}}></label>
+<button>Закрыть задание</button></form></details>
+</div>
+{% else %}<small>Открытых заданий нет. Для нового задания выберите артикулы ниже.</small>{% endfor %}
+</section>
+{% endif %}
+{% if g.start_tasks %}
+<section class="task-list">
+<div class="line"><h2>Открытые задачи · {{g.task_count}}</h2><a href="{{url_for('cross_tasks')}}">Все задачи →</a></div>
+{% with tasks=g.start_tasks %}{% include 'task_rows.html' %}{% endwith %}
+</section>
+{% endif %}
+{% if g.jobs is defined %}<h2>Новое задание</h2>{% endif %}
+{% include 'cross_picker.html' %}
+</div>
+{% endif %}

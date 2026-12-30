@@ -1,0 +1,19 @@
+<h1>Задачи по кроссам</h1>
+<section class="task-list">
+<div class="line">
+<div class="actions">
+{% for code,title in [('open','Открытые'),('closed','Закрытые')] %}
+{% if state==code %}<b>{{title}} · {{total}}</b>{% else %}<a href="{{url_for('cross_tasks',state=code,term=term)}}">{{title}}</a>{% endif %}
+{% endfor %}</div>
+<form class="actions" method="get">
+<input type="hidden" name="state" value="{{state}}">
+<input type="search" name="term" placeholder="GS, аналог или автор" aria-label="Поиск по задачам" maxlength="100" value="{{term}}">
+<button>Найти</button>{% if term %}<a href="{{url_for('cross_tasks',state=state)}}">Сбросить</a>{% endif %}
+</form></div>
+{% if tasks %}{% include 'task_rows.html' %}{% else %}<p class="muted">{{'Нет задач по этому запросу.' if term else 'Открытых задач нет.' if state=='open' else 'Закрытых задач нет.'}}</p>{% endif %}
+{% if pages_count>1 %}<div class="line">
+{% if current>1 %}<a href="{{url_for('cross_tasks',page=current-1,state=state,term=term)}}">← Назад</a>{% endif %}
+<small>{{current}} из {{pages_count}}</small>
+{% if current<pages_count %}<a href="{{url_for('cross_tasks',page=current+1,state=state,term=term)}}">Далее →</a>{% endif %}
+</div>{% endif %}
+</section>

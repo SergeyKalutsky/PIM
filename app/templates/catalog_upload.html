@@ -1,0 +1,32 @@
+{% if upload_preview %}
+<section class="upload-preview">
+<div class="line"><h2>Проверка названий GS</h2><a href="{{url_for('exchange')}}">Отменить</a></div>
+<p>Проверено строк — {{checked}}. Изменится названий — {{changes|length}}.</p>
+{% if changes %}
+<p class="muted">Проверьте каждую замену. Подтверждение действует 15 минут. Если карточки изменятся, потребуется новая выгрузка.</p>
+<div class="scroll" style="max-height:55vh;margin-bottom:16px">
+<table style="table-layout:fixed">
+<thead style="position:sticky;top:0;background:white"><tr><th style="width:72px">Строка</th><th style="width:120px">Артикул GS</th><th>Сейчас</th><th>После загрузки</th></tr></thead>
+<tbody>{% for row in changes %}<tr>
+<td>{{row.n}}</td><td><strong>{{row.code}}</strong></td>
+<td style="white-space:pre-wrap">{{row.before or 'Без названия'}}</td><td style="white-space:pre-wrap">{{row.after}}</td>
+</tr>{% endfor %}</tbody></table>
+</div>
+<form action="{{url_for('catalog_upload')}}" method="post">
+{{token()}}<input type="hidden" name="preview" value="{{preview}}">
+<button name="action" value="apply">Подтвердить изменения · {{changes|length}}</button>
+</form>
+{% else %}<p>Названия совпадают с карточками. Сохранять ничего не нужно.</p>{% endif %}
+</section>
+{% else %}
+<section class="catalog-upload">
+<h2>Загрузка названий GS</h2>
+<p>Измените только столбец «Название» на первом листе «Артикулы». Сохраните версию и ключ GS. Остальные листы не загружаются.</p>
+<form action="{{url_for('catalog_upload')}}" method="post" enctype="multipart/form-data">
+{{token()}}
+<label>Файл XLSX · до 2 МБ и 500 артикулов<input type="file" name="file" accept=".xlsx" required></label>
+<p class="muted">Сначала покажем изменения. Сохранить их можно будет после проверки.</p>
+<button name="action" value="preview">Проверить файл</button>
+</form>
+</section>
+{% endif %}

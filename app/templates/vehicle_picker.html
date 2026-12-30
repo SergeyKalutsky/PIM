@@ -1,0 +1,181 @@
+<style>
+.vehicle-picker{grid-column:1/-1;min-width:0;padding-bottom:18px;border-bottom:1px solid #e3eaec}
+.vehicle-picker .line{margin-bottom:15px;gap:10px}
+.vehicle-picker h2{display:flex;align-items:center;gap:9px;font-size:17px}
+.vehicle-picker svg{color:var(--gs-blue)}
+.vehicle-modes{background:#edf3f4;border-radius:9px;padding:3px}
+.vehicle-modes button{height:32px;padding:0 14px;background:none;color:#506872;font-size:13px;border-radius:6px}
+.vehicle-modes button[aria-pressed=true]{color:var(--gs-blue);background:white;box-shadow:0 1px 3px #0c304d26}
+.vehicle-modes button:hover{color:var(--gs-hover)}
+.vehicle-picker fieldset{margin:0;padding:0;border:0;min-width:0}
+.vehicle-picker fieldset:not([hidden]){display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px}
+.vehicle-picker label{min-width:0;grid-column:span 5}
+.vehicle-picker .make{grid-column:span 4}.vehicle-picker .year{grid-column:span 3}
+.vehicle-picker .version{grid-column:span 7}.vehicle-picker .manual-car{grid-column:span 4}
+.vehicle-picker select:disabled{background:#f4f7f8;border-color:#dbe5e8;color:#667e88;opacity:1}
+.vehicle-picker select{cursor:pointer;text-overflow:ellipsis}.vehicle-picker select:disabled{cursor:default}
+.vehicle-picker .status{font-size:13px;color:#516c78;margin-top:10px}
+.version-info{display:none}
+@media(max-width:850px){
+ .vehicle-picker .make{grid-column:span 5}
+ .vehicle-picker .model,.vehicle-picker .manual-car{grid-column:span 7}
+ .vehicle-picker .year{grid-column:span 5}.vehicle-picker .variant{grid-column:span 7}
+ .vehicle-picker .version,.vehicle-picker .engine{grid-column:1/-1}
+ .version-info:not(:empty){display:block;font-size:12px;font-weight:400;margin-top:5px;overflow-wrap:anywhere}
+}
+@media(max-width:630px){
+ .vehicle-picker fieldset:not([hidden]){display:flex;flex-direction:column;gap:10px}
+ .vehicle-picker .line{margin-bottom:10px}.vehicle-picker h2{font-size:16px}
+ .vehicle-modes:not([hidden]){width:100%;display:flex}.vehicle-modes button{flex:1;padding:0 6px}
+}
+</style>
+<div class="vehicle-picker">
+<div class="line">
+<h2><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M3 11l2.2-6A2 2 0 0 1 7 4h10a2 2 0 0 1 1.8 1l2.2 6M3 11h18v7H3zM5 18v2m14-2v2M6 14.5h2m8 0h2M2 9h2m16 0h2"/></svg>Подбор по автомобилю</h2>
+<div class="vehicle-modes" role="group" aria-label="Способ подбора" hidden>
+<button type="button" aria-controls="vehicle-list">По списку</button>
+<button type="button" aria-controls="vehicle-text">Вручную</button>
+</div>
+</div>
+<fieldset id="vehicle-list" aria-label="Выбор автомобиля" disabled hidden>
+<label class="make">Марка<select name="make" form="catalog-search">
+<option value="">Все марки</option>
+{% for make in models %}<option value="{{make}}" {{'selected' if make==filters.make}}>{{make}}</option>{% endfor %}
+</select></label>
+<label class="model">Модель и кузов<select name="model" form="catalog-search"></select></label>
+<label class="year">Год выпуска<select name="year" form="catalog-search"></select></label>
+<label class="variant">Модификация<select name="variant" form="catalog-search"></select></label>
+<label class="version">Двигатель и мощность<select name="vehicle" form="catalog-search" aria-describedby="version-info"></select>
+<small id="version-info" class="version-info"></small></label>
+<p class="status" role="status" hidden></p>
+</fieldset>
+<fieldset id="vehicle-text" aria-label="Поиск автомобиля вручную">
+<label class="manual-car">Марка, модель или кузов
+<input type="search" form="catalog-search" name="car" id="catalog-car" list="models" value="{{filters.car}}" maxlength="100" placeholder="Например, Mercedes-Benz W211">
+</label>
+<datalist id="models">{% for make,names in models.items() %}{% for name in names %}<option value="{{make}} {{name}}"></option>{% endfor %}{% endfor %}</datalist>
+<label class="year">Год выпуска<input type="number" form="catalog-search" name="year" id="catalog-year" value="{{filters.year if not filters.make else ''}}" min="1886" max="{{max_year}}" placeholder="Любой"></label>
+<label class="engine">Модификация или двигатель<input type="search" form="catalog-search" name="engine" id="catalog-engine" value="{{filters.engine}}" maxlength="100" placeholder="Например, E 500 или M113967"></label>
+</fieldset>
+</div>
+<script nonce="{{g.script_nonce}}">
+(() => {
+  const models = {{models|tojson}};
+  const initial = {{filters|tojson}};
+  const maxYear = {{max_year}};
+  const list = document.getElementById('vehicle-list');
+  const manual = document.getElementById('vehicle-text');
+  const modes = document.querySelector('.vehicle-modes');
+  const [byList, byText] = modes.querySelectorAll('button');
+  const [make, model, year, variant, vehicle] = list.querySelectorAll('select');
+  const status = list.querySelector('.status');
+  let versions = {{versions|tojson}};
+  let pending;
+  // Запоздалый ответ по предыдущей модели не должен менять новую страницу.
+  window.pimPageSignal?.addEventListener('abort', () => pending?.abort(), {once:true});
+
+  function setMode(text) {
+    list.hidden = list.disabled = text;
+    manual.hidden = manual.disabled = !text;
+    byList.setAttribute('aria-pressed', String(!text));
+    byText.setAttribute('aria-pressed', String(text));
+  }
+  function invalidateResults() {
+    const results = document.getElementById('catalog-results');
+    if (!results) return;
+    results.hidden = true;
+    document.getElementById('catalog-count').textContent = 'Нажмите «Показать», чтобы обновить список.';
+  }
+  byList.onclick = () => { if (list.hidden) invalidateResults(); setMode(false); };
+  byText.onclick = () => { if (manual.hidden) invalidateResults(); setMode(true); };
+  list.oninput = manual.oninput = invalidateResults;
+
+  function fill(field, placeholder, options, selected = '') {
+    field.replaceChildren(new Option(placeholder, '', !selected, !selected));
+    for (const [value, label] of options) {
+      field.add(new Option(label, value, value === initial[field.name], value === selected));
+    }
+    field.disabled = !options.length;
+  }
+
+  function updateModels(selected) {
+    const names = models[make.value] || [];
+    fill(model, make.value ? 'Все модели' : 'Выберите марку', names.map(v => [v, v]), selected);
+  }
+
+  function inYear(v, y) {
+    return !y || (v.start_month && v.start_month <= y + '-12' && (!v.end_month || v.end_month >= y + '-01'));
+  }
+
+  function showVersion() {
+    const text = vehicle.value ? vehicle.selectedOptions[0].text : '';
+    vehicle.title = text;
+    document.getElementById('version-info').textContent = text.split(' · ').slice(-2).join(' · ');
+  }
+
+  function updateEngines(selected) {
+    const options = versions.filter(v => variant.value && v.variant === variant.value && inYear(v, year.value)).map(v => {
+      const period = [v.start_month || 'начало неизвестно', v.end_month || 'окончание неизвестно'].join(' — ');
+      const title = [v.engine_codes, v.hp && v.hp + ' л. с.', period, v.vehicle.replace(':', ' № ')].filter(Boolean);
+      return [v.vehicle, title.join(' · ')];
+    });
+    fill(vehicle, variant.value ? 'Все варианты' : 'Выберите модификацию', options, selected);
+    showVersion();
+  }
+
+  function updateVariants(selected, engine) {
+    const names = new Set(versions.filter(v => inYear(v, year.value)).map(v => v.variant).filter(Boolean));
+    fill(variant, model.value ? 'Все модификации' : 'Выберите модель', Array.from(names, v => [v, v]), selected);
+    updateEngines(engine);
+  }
+
+  function updateYears(saved = {}) {
+    const years = new Set();
+    for (const v of versions) {
+      if (!v.start_month) continue;
+      const last = v.end_month ? Math.min(Number(v.end_month.slice(0, 4)), maxYear) : maxYear;
+      for (let y = Number(v.start_month.slice(0, 4)); y <= last; y++) years.add(String(y));
+    }
+    const options = Array.from(years).sort().reverse().map(v => [v, v]);
+    fill(year, 'Любой год', options, saved.year);
+    updateVariants(saved.variant, saved.vehicle);
+  }
+
+  function clearVersions() {
+    pending?.abort();
+    versions = [];
+    status.hidden = true;
+    updateYears();
+  }
+
+  make.onchange = () => { updateModels(); clearVersions(); };
+  model.onchange = async () => {
+    clearVersions();
+    if (!model.value) return;
+    const controller = pending = new AbortController();
+    status.textContent = 'Загружаем модификации…';
+    status.hidden = false;
+    try {
+      const params = new URLSearchParams({make: make.value, model: model.value});
+      const response = await fetch({{url_for('vehicle_options')|tojson}} + '?' + params,
+        {signal: controller.signal, redirect: 'error'});
+      if (!response.ok) throw new Error();
+      const data = await response.json();
+      if (controller.signal.aborted) return;
+      versions = data;
+      updateYears();
+      status.hidden = true;
+    } catch {
+      if (!controller.signal.aborted) status.textContent = 'Не удалось загрузить модификации. Выберите модель заново или воспользуйтесь ручным поиском.';
+    }
+  };
+  year.onchange = () => updateVariants(variant.value, vehicle.value);
+  variant.onchange = () => updateEngines();
+  vehicle.onchange = showVersion;
+  updateModels(initial.model);
+  updateYears(initial);
+  setMode(Boolean(!initial.make && (initial.car || initial.year || initial.engine)));
+  modes.hidden = false;
+})();
+</script>

@@ -1,0 +1,37 @@
+{
+  "operator": "",
+  "site": "",
+  "formula": {
+    "local_code": "",
+    "version": "",
+    "family": "",
+    "grade": "",
+    "reference_grade": null,
+    "hardness": null,
+    "scale": "Shore A",
+    "lower_limit": null,
+    "upper_limit": null,
+    "method": "",
+    "temp_min": null,
+    "temp_max": null,
+    "transient_max": null,
+    "cure_system": null,
+    "disclosure": "proprietary",
+    "declaration_id": null,
+    "recipe_revision": null
+  },
+  "tests": [
+    {
+      "lot": "",
+      "fluid_id": "",
+      "exact_fluid": "",
+      "test_method": "",
+      "exposure_c": null,
+      "hours": null,
+      "initial_hardness": null,
+      "final_hardness": null,
+      "volume_change_pct": null,
+      "report_id": null
+    }
+  ]
+}

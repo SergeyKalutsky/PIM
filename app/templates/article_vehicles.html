@@ -1,0 +1,78 @@
+<style>
+.part .versions{font-size:12px;line-height:1.35;font-variant-numeric:tabular-nums;min-width:0}
+.part .versions th,.part .versions td{padding:5px 7px;vertical-align:middle;border-bottom:1px solid #e6edef;overflow-wrap:normal}
+.part .versions th{background:#f0f5f6;font-weight:600;font-size:12px;white-space:nowrap;position:sticky;top:0;z-index:1}
+.part .versions tbody tr:hover{background:#eff8ff}
+.part .versions .period-cell,.part .versions .power{white-space:nowrap}
+.part .versions .power{text-align:right}
+.part .versions .codes{max-width:15em;overflow-wrap:anywhere}
+.part .versions .vehicle-name{max-width:20em}
+.part .versions .restriction{display:block;color:#805322;font-size:12px}
+.part .vehicle-scroll{overflow:auto;scrollbar-width:thin}
+.part .fit .versions{min-width:349px}
+.part .fit .versions th,.part .fit .versions td{padding:4px 5px}
+.part .fit .codes{max-width:10em}
+.part .fit .versions .period-cell{color:#43606a}
+.part .source-table{border:1px solid #dce6e9;border-radius:9px;margin:0 0 12px;background:white;min-width:0;overflow:hidden}
+.part .source-table h2{display:flex;align-items:center;font-size:15px;gap:8px;margin:0;padding:8px 11px}
+.part .source-table .count{font-size:12px;background:var(--gs-light);color:var(--gs-hover);border-radius:6px;padding:1px 6px}
+.part .source-table .vehicle-scroll{max-height:clamp(190px,33vh,440px)}
+.part .source-table .versions{min-width:865px}
+.part .source-table .empty{display:block;padding:0 11px 10px;font-size:13px}
+.part .source-table .vehicle-name{font-weight:550}
+.part .source-table .external{color:#526c77;text-align:right}
+.part .source-table tbody tr:last-child td{border-bottom:0}
+</style>
+{% macro table(rows,title,full=false) %}
+<div class="vehicle-scroll" role="region" aria-label="{{title}}" tabindex="0">
+<table class="versions" aria-label="{{title}}">
+<thead><tr>
+{% if full %}<th scope="col">Марка и модель</th>{% endif %}
+<th scope="col">Модификация</th><th scope="col">Выпуск</th>
+{% if full %}<th scope="col">Привод</th><th scope="col">Кузов</th><th scope="col">Топливо</th>{% endif %}
+<th scope="col">{{'Код двигателя' if full else 'Двигатель'}}</th><th scope="col" class="power">л. с.</th>
+{% if full %}<th scope="col" class="external">ID</th>{% endif %}
+</tr></thead>
+<tbody>
+{% for v in rows %}
+<tr class="car-version" data-lookup="{{v.brand}}" data-model="{{v.model}}" data-variant="{{v.variant or ''}}"
+ data-engines="{{v.engine_codes or ''}}" data-power="{{v.hp if v.hp is not none else ''}}" data-start="{{v.start_month or ''}}" data-end="{{v.end_month or ''}}"
+ data-features="{{v.drive}} {{v.body}} {{v.fuel}} {{v.restrictions or ''}}" data-provider="{{v.provider}}" data-vehicle-id="{{v.external_id}}">
+{% if full %}<td class="vehicle-name">{{v.brand}} {{v.model}}</td>{% endif %}
+<td><b>{{v.variant or '—'}}</b>{% if v.restrictions %}<span class="restriction">{{v.restrictions}}</span>{% endif %}</td>
+<td class="period-cell">{% if v.start_month or v.end_month %}{{v.start_month or '…'}} – {{v.end_month or '…'}}{% else %}—{% endif %}</td>
+{% if full %}<td>{{v.drive or '—'}}</td><td>{{v.body or '—'}}</td><td>{{v.fuel or '—'}}</td>{% endif %}
+<td class="codes">{{(v.engine_codes or '—')|replace(', ', ',')|replace(',', ', ')}}</td>
+<td class="power">{{v.hp if v.hp is not none else '—'}}</td>
+{% if full %}<td class="external">{{v.external_id}}</td>{% endif %}
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% endmacro %}
+{% set empty='Справочник временно недоступен.' if source_state=='offline' else 'В справочнике пока нет связей с автомобилями. Это не исключает совместимость.' %}
+{% if tab=='vehicles' %}
+<div data-filter class="vehicle-sources">
+{% if vehicle_tables.values()|select|list %}
+<input type="search" class="local-search" placeholder="Марка, модель, двигатель, год или привод" aria-label="Поиск по обоим справочникам">
+{% else %}<p class="muted">{{empty}}</p>{% endif %}
+{% for provider,versions in vehicle_tables.items() %}
+<div class="source-table" data-source="{{provider}}">
+<h2>{{provider}} <span class="count">{{versions|length}}</span></h2>
+{% if versions %}{{table(versions,'Применяемость по '~provider,true)}}{% endif %}
+<small class="empty" {% if versions %}hidden{% endif %}>{{'По этому запросу нет модификаций.' if versions else 'Нет данных по этому артикулу.'}}</small>
+</div>
+{% endfor %}
+</div>
+{% else %}
+<div class="models">
+{% for (brand,model),versions in cars.items() %}
+<details class="vehicle-model">
+<summary><strong title="{{brand}} {{model}}">{{brand}} {{model}}</strong><span>{{versions|length}}</span><small class="period"></small></summary>
+{{table(versions,brand~' '~model)}}
+</details>
+{% else %}<small>{{empty}}</small>{% endfor %}
+</div>
+<small class="nothing" hidden>Подходящих модификаций нет.</small>
+{% endif %}

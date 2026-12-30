@@ -1,0 +1,18 @@
+{% if trail %}
+<style>
+.breadcrumbs{display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap;font-size:13px;line-height:1.55;color:#526b77;min-width:0;overflow-wrap:anywhere}
+.breadcrumbs a{font-weight:550;color:var(--gs-blue)}
+.breadcrumbs .sep{font-size:15px;line-height:1;color:#859ca8}
+.workspace main:has(> .breadcrumbs){padding-top:13px}
+main>.breadcrumbs{margin:0 0 12px}
+.part .head-links .actions{margin-left:auto}
+.xw .x-main .breadcrumbs{margin:0 0 9px}
+@media(max-width:600px){.breadcrumbs{font-size:12px;gap:3px 6px}}
+</style>
+<nav class="breadcrumbs" aria-label="Путь по разделам">
+{% for label,target in trail %}
+{% if not loop.first %}<span class="sep" aria-hidden="true">›</span>{% endif %}
+{% if loop.last %}<span aria-current="page">{{label}}</span>{% elif target %}<a href="{{target}}">{{label}}</a>{% else %}<span>{{label}}</span>{% endif %}
+{% endfor %}
+</nav>
+{% endif %}

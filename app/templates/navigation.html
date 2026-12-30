@@ -1,0 +1,119 @@
+{% set icons = {
+ 'factories':'M3 21V4h4l1 9 6-4v4l7-4v12H3z M7 17h1m3 0h1m3 0h1',
+ 'crosses':'M10 14a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2 M14 10a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l2-2',
+ 'catalog':'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+ 'references':'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+ 'admin':'M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10 M11 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M17 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M11 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+ 'people':'M15 20v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2 M12 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0 M16 4a3.5 3.5 0 0 1 0 7 M17 14q5 1 5 6',
+ 'roles':'M12 2 3.5 5.5V11q0 7 8.5 11 8.5-4 8.5-11V5.5z M8.5 12l2.5 2.5 5-5',
+ 'audit':'M5 10h14v11H5z M8 10V7a4 4 0 1 1 8 0v3 M12 14v3',
+ 'history':'M3 4v5h5 M3.5 9a9 9 0 1 1 0 6 M12 7v5l3 2',
+ 'logout':'M10 3H4v18h6 M10 12h11m-5-5 5 5-5 5',
+ 'search':'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M15 15l6 6',
+ 'menu':'M3 6h18 M3 12h18 M3 18h18'
+} %}
+{% macro icon(key) %}<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons[key]}}"/></svg>{% endmacro %}
+{% macro link(path,title,key,active) %}
+<a href="{{path}}" title="{{title}}" aria-label="{{title}}" {% if active %}aria-current="page"{% endif %}>{{icon(key)}}<span>{{title}}</span></a>
+{% endmacro %}
+<style>
+.workspace{--rail:252px;--gutter:clamp(20px,3vw,52px);display:grid;grid-template-columns:var(--rail) minmax(0,1fr);grid-template-rows:auto 1fr;min-height:100vh;min-height:100dvh}
+.workspace main,.searchbar form{max-width:1320px;margin:auto;padding-inline:var(--gutter)}
+.workspace main{grid-area:2/2;min-width:0;width:100%;margin-block:0;align-self:start}
+.workspace .searchbar{grid-area:1/2;min-width:0}
+.rail{grid-area:1/1/-1/2;min-width:0;background:var(--gs-dark);z-index:10;color:#e0edf7}
+.rail-inner{position:sticky;top:0;height:100vh;height:100dvh;overflow:auto;display:flex;flex-direction:column;padding:22px 14px 16px;gap:4px;scrollbar-width:thin}
+.rail a,.rail button,.rail summary,.toggle{display:flex;align-items:center;gap:12px;border-radius:8px;padding:12px 14px;font-size:14px;font-weight:550;color:inherit;text-decoration:none;background:transparent;width:100%;text-align:left}
+.rail svg{flex:none}.rail a:hover,.rail button:hover,.rail summary:hover,.toggle:hover{background:#18496f;color:#fff}
+.rail a[aria-current]{background:var(--gs-blue);box-shadow:inset 4px 0 var(--gs-red);color:#fff}.rail a[aria-current] svg{color:#fff}
+.rail .brand{padding:0 8px 18px;font-size:25px;letter-spacing:1px;color:white;font-weight:800}
+.account b{display:grid;place-items:center;flex:none;font-weight:800}
+.rail .admin-menu{flex:none;border:0;background:transparent;margin:0;padding:0}
+.rail .admin-menu summary{list-style:none;margin:0;position:relative}
+.rail summary::-webkit-details-marker{display:none}
+.rail summary::after{content:"";flex:none;margin-left:auto;width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.admin-menu[open] summary::after{transform:rotate(225deg) translate(-1px,-1px)}
+.admin-menu[open] summary{color:#fff}
+.admin-menu:has([aria-current]) summary{color:#9edbff}
+.admin-links{margin:4px 0 8px 23px;padding-left:9px;border-left:1px solid #355f80;display:grid;gap:3px}
+.admin-links a{font-size:13px;padding:10px 12px;gap:10px}
+.admin-links svg{width:17px;height:17px}
+.account{margin-top:auto;border-top:1px solid #315774;padding-top:12px}.account b{background:#285170;color:white;border-radius:50%;width:30px;height:30px;font-size:14px}
+.account a{padding-left:9px;overflow-wrap:anywhere}.account small{display:block;color:#b8d2e6;font-size:12px;margin-top:2px}
+.searchbar{background:#fff;border-bottom:1px solid #dce5e8}
+.searchbar form{display:flex;align-items:center;gap:12px;height:68px;color:#58747e}
+.searchbar input{flex:1;border:0;background:transparent;padding:10px 4px;color:#183541;font-size:16px}
+.searchbar button{padding:8px 14px;background:var(--gs-light);color:var(--gs-blue)}.searchbar button:hover{background:#d0e9fa}
+.toggle,#expand,.shade{display:none}
+@media(max-width:1000px){
+ .workspace{--rail:58px;--gutter:16px}
+ .rail-inner{padding:12px 6px}.rail a,.rail button,.rail summary,.toggle{padding:12px 13px}.rail .brand{padding:4px 5px 9px}
+ .rail .account a{padding-left:8px}.toggle{cursor:pointer;display:flex}
+ #expand{display:block;position:fixed;top:66px;left:8px;opacity:0}
+ #expand:focus-visible~.rail .toggle{outline:2px solid #9edbff}
+ #expand:not(:checked)~.rail span{display:none}
+ #expand:not(:checked)~.rail .brand{flex-direction:column;gap:5px;font-size:13px}
+ #expand:not(:checked)~.rail summary::after{position:absolute;right:4px;width:4px;height:4px}
+ #expand:not(:checked)~.rail .admin-links{margin:0 0 8px;padding:3px 0;border:none;background:#09243b;border-radius:8px}
+ #expand:not(:checked)~.rail .admin-links a{justify-content:center;min-height:44px}
+ #expand:checked~.rail{width:min(252px,88vw)}
+ #expand:checked~.shade{display:block;position:fixed;inset:0;background:#0c304d66;z-index:9}
+ .workspace .grid{grid-template-columns:1fr}
+ .searchbar form{gap:6px;height:58px}
+}
+@media(max-width:540px){
+ .workspace{--gutter:10px}.workspace main{padding-top:18px}
+ .searchbar input{font-size:14px}.searchbar button{padding:8px}
+ .workspace section{padding:12px}
+}
+</style>
+<input type="checkbox" id="expand" aria-label="Развернуть боковое меню" aria-controls="sections">
+<label class="shade" for="expand" aria-hidden="true"></label>
+<nav class="rail" id="sections" aria-label="Разделы PIM">
+<div class="rail-inner">
+<a class="brand pim-mark" href="/" aria-label="Главная GS PIM"><img src="/static/favicon.ico" alt="GS" width="36" height="36"><strong>PIM</strong></a>
+<label for="expand" class="toggle" title="Меню">{{icon('menu')}}<span>Свернуть меню</span></label>
+{% set can_search=not g.user.reset and 'catalog.read' in allowed and g.categories %}
+{% if not g.user.reset %}
+{% if can_search %}{{link('/catalog','Каталог','catalog',view in ['catalog','card'])}}{% endif %}
+{% if can_search and use_pg and 'cross.read' in allowed and 'cross.propose' in allowed %}
+{{link('/crosses','Управление данными','crosses',view in ('crosses','exchange'))}}
+{% elif can_search and use_pg and ('catalog.export' in allowed or 'article.description' in allowed) %}
+{{link('/data/exchange','Обмен данными','crosses',view=='exchange')}}
+{% endif %}
+{% if can_search and 'procurement.suppliers' in allowed %}
+{{link('/factories','Заводы','factories',view=='factories')}}
+{% endif %}
+{% if 'page.profiles' in allowed or 'page.materials' in allowed or 'page.seal-search' in allowed %}
+{{link('/references','Справочники','references',request.endpoint=='references')}}
+{% endif %}
+{% if 'admin.access' in allowed %}
+{% set admin_links %}
+{% if 'users.read' in allowed %}{{link('/users','Сотрудники','people',view in ['users','edit','rename','new'])}}
+{% elif 'users.create' in allowed %}{{link('/new','Новый сотрудник','people',view=='new')}}{% endif %}
+{% if g.user.owner %}{{link('/roles','Роли','roles',view=='roles')}}{% endif %}
+{% if 'audit.read' in allowed %}{{link('/audit','Входы и доступ','audit',view=='audit')}}{% endif %}
+{% if 'history.read' in allowed %}{{link('/history','История','history',view=='history')}}{% endif %}
+{% endset %}
+{% if admin_links|trim %}
+<details class="admin-menu"{% if view in ['users','edit','rename','new','roles','audit','history'] %} open{% endif %}>
+<summary title="Администрирование" aria-label="Администрирование" id="admin-sections">{{icon('admin')}}<span>Администрирование</span></summary>
+<div class="admin-links">{{admin_links}}</div>
+</details>
+{% endif %}
+{% endif %}
+{% endif %}
+<div class="account">
+<a href="/password" title="Сменить пароль" aria-label="Сменить пароль"><b>{{g.user.login[0]|upper}}</b><span>{{g.user.login}}<small>Сменить пароль</small></span></a>
+<form action="/logout" method="post">{{token()}}<button title="Выйти" aria-label="Выйти">{{icon('logout')}}<span>Выйти</span></button></form>
+</div>
+</div>
+</nav>
+{% if can_search %}
+<header class="searchbar">
+<form action="/catalog" method="get" id="catalog-search" role="search"{% if view=='catalog' %} data-pim-nav{% endif %}>
+{{icon('search')}}<input type="search" name="q" id="catalog-search-query" value="{{q|default('')}}" aria-label="Поиск по каталогу" placeholder="Артикул GS{% if 'cross.read' in allowed %}, OE, кросс{% endif %}{% if 'procurement.suppliers' in allowed %}, код поставщика{% endif %} или название" maxlength="100">
+<button>Найти</button>
+</form>
+</header>
+{% endif %}

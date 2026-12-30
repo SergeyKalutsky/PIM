@@ -1,0 +1,5 @@
+{% macro number_fields(cross, row=none) %}
+<label>{{'Бренд аналога' if cross else 'Марка OE'}}<input name="brand" maxlength="100" value="{{row.brand if row else ''}}" {{'required' if cross}} placeholder="{{'Например, Arnott' if cross else 'Если известна'}}"></label>
+<label>{{'Номер аналога' if cross else 'Номер OE'}}<input name="number" maxlength="100" value="{{row.value if row else ''}}" required autocomplete="off"></label>
+<label>Источник<input name="source" maxlength="240" required placeholder="Каталог, документ или ссылка на основание"></label>
+{% endmacro %}
